@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kagantemizkan/expo-android-glass-view/bf282bebb2e1de3305a7d86e926ea4781c687061/.github/assets/hero.png" alt="Liquid Glass for Android: expo-android-glass-view" width="1040" />
+</p>
+
 # expo-android-glass-view
 
 iOS 26 Liquid Glass for React Native on **Android**: a glass view, a tab bar with a droplet, a
@@ -67,6 +71,8 @@ that, a glass without a source shows `fallbackColor`.
 
 ## `AndroidGlassView`
 
+<img src="https://raw.githubusercontent.com/kagantemizkan/expo-android-glass-view/bf282bebb2e1de3305a7d86e926ea4781c687061/.github/assets/glasses.gif" alt="AndroidGlassView over moving colour dots: regular, clear, frosted, no refraction, tint and dark" width="480" />
+
 A container: its children draw on top of the glass and stay fully interactive.
 
 ```tsx
@@ -99,6 +105,8 @@ Accepts every `View` prop plus:
 Don't set `backgroundColor` on a glass view: it paints over the glass. Use `tintColor`.
 
 ## `AndroidGlassTabs`
+
+<img src="https://raw.githubusercontent.com/kagantemizkan/expo-android-glass-view/bf282bebb2e1de3305a7d86e926ea4781c687061/.github/assets/tabbar.gif" alt="AndroidGlassTabs: tapping the tabs and scrubbing the droplet across them" width="480" />
 
 A glass tab bar. A droplet marks the selected tab: tap a tab, drag the droplet, or scrub across
 the bar. Each child is one tab, and the tabs share the width equally.
@@ -133,6 +141,8 @@ so leave a little room around it.
 
 ## `AndroidGlassToggle`
 
+<img src="https://raw.githubusercontent.com/kagantemizkan/expo-android-glass-view/bf282bebb2e1de3305a7d86e926ea4781c687061/.github/assets/toggles.gif" alt="AndroidGlassToggle switching on and off" width="480" />
+
 ```tsx
 <AndroidGlassToggle backdropSource="screen" value={on} onValueChange={setOn} />
 ```
@@ -147,6 +157,8 @@ so leave a little room around it.
 | `backdropSource` | `string`                   | —            | What the pressed thumb's lens bends, below SDK 37.2.   |
 
 ## `AndroidGlassSlider`
+
+<img src="https://raw.githubusercontent.com/kagantemizkan/expo-android-glass-view/bf282bebb2e1de3305a7d86e926ea4781c687061/.github/assets/sliders.gif" alt="AndroidGlassSlider: the glass thumb while dragging" width="480" />
 
 ```tsx
 <AndroidGlassSlider

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1 — 2026-12-01
+
+### Documentation
+
+- The README shows images again: the banner, and GIFs of `AndroidGlassView`,
+  `AndroidGlassTabs`, `AndroidGlassToggle` and `AndroidGlassSlider` recorded with 2.0.
+
 ## 2.0.0 — 2026-11-21
 
 A rewrite. The glass no longer runs on Jetpack Compose: it is an Android `RenderEffect` with an
