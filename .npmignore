@@ -15,3 +15,6 @@ __tests__
 /android/src/test/
 /android/build/
 /example/
+
+# Local example APK output
+/dist
