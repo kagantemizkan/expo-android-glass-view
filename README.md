@@ -113,6 +113,7 @@ Accepts every `View` prop plus:
 | `fallbackColor`      | `ColorValue`                              | from `theme`       | Shown where there is no backdrop (see _Platforms_).                                                                                                      |
 | `interactive`        | `boolean`                                 | `false`            | Pressable glass: it swells, leans towards the finger, lights up under it and springs back on release.                                                    |
 | `onPress`            | `() => void`                              | —                  | Fired when a press on an `interactive` glass ends inside it.                                                                                             |
+| `pressHighlight`     | `number`                                  | `1`                | How strongly a press lights up an `interactive` glass, 0–1. The glass also follows touches its children take (a button on a card). Android only.         |
 
 Don't set `backgroundColor` on a glass view: it paints over the glass. Use `tintColor`.
 
@@ -263,13 +264,14 @@ Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`,
 The bar is a 64dp capsule with a 4dp inset by default. The pressed droplet swells past the bar,
 so leave a little room around it.
 
-| Prop                          | Type         | Default | Description                                                         |
-| ----------------------------- | ------------ | ------- | ------------------------------------------------------------------- |
-| `minimized`                   | `boolean`    | `false` | iOS 26's minimized bar (see below).                                 |
-| `onMinimizedPress`            | `() => void` | —       | Fired when the minimized circle is tapped: expand the bar here.     |
-| `accessory`                   | `ReactNode`  | —       | A separate glass circle at the trailing end, like iOS's search tab. |
-| `onAccessoryPress`            | `() => void` | —       | Fired when the accessory is tapped.                                 |
-| `accessoryAccessibilityLabel` | `string`     | —       | The accessory's label for screen readers.                           |
+| Prop                          | Type                           | Default | Description                                                                                                                                                                   |
+| ----------------------------- | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimized`                   | `boolean`                      | `false` | iOS 26's minimized bar (see below).                                                                                                                                           |
+| `badges`                      | `(string \| number \| null)[]` | —       | A red badge per tab at the top right of its content, never tinted by the selection, like iOS's `badgeValue`. `null` or `''`: none. `GlassTabBar` fills it from `tabBarBadge`. |
+| `onMinimizedPress`            | `() => void`                   | —       | Fired when the minimized circle is tapped: expand the bar here.                                                                                                               |
+| `accessory`                   | `ReactNode`                    | —       | A separate glass circle at the trailing end, like iOS's search tab.                                                                                                           |
+| `onAccessoryPress`            | `() => void`                   | —       | Fired when the accessory is tapped.                                                                                                                                           |
+| `accessoryAccessibilityLabel` | `string`                       | —       | The accessory's label for screen readers.                                                                                                                                     |
 
 ### Minimizing on scroll
 
@@ -426,8 +428,9 @@ does not jump back to an older value.
 
 ## Glass alerts
 
-iOS 26's alert: a glass card over a dimmed screen, two capsule buttons side by side (more stack),
-the main action filled with the accent colour.
+iOS 26's alert: a glass card over a dimmed screen, two capsule buttons side by side (more stack).
+Like iOS, the whole card swells and stretches towards the finger while a button is held, the held
+button lights up, and the card turns light or dark by what is behind it.
 
 React Native's `Modal` is a window of its own, which glass can't see through, so the alerts are
 drawn in the app's window by a host. Put it around the app, inside your providers and outside the
@@ -455,18 +458,18 @@ whose system alert is Liquid Glass already, and when no host is mounted, it call
 Alerts queue: the next one opens when the current one closes. A button closes the alert, then
 runs its `onPress`.
 
-| Button field  | Type                                     | Description                                                                                          |
-| ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `text`        | `string`                                 | Default `"OK"`.                                                                                      |
-| `onPress`     | `() => void`                             | Runs after the alert closed.                                                                         |
-| `style`       | `"default" \| "cancel" \| "destructive"` | `cancel` is also Android's back button; `destructive` is red.                                        |
-| `isPreferred` | `boolean`                                | The main action, filled. Without one, the last `default` button next to a `cancel` button is filled. |
+| Button field  | Type                                     | Description                                                                                              |
+| ------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `text`        | `string`                                 | Default `"OK"`.                                                                                          |
+| `onPress`     | `() => void`                             | Runs after the alert closed.                                                                             |
+| `style`       | `"default" \| "cancel" \| "destructive"` | `cancel` is also Android's back button; `destructive` is red.                                            |
+| `isPreferred` | `boolean`                                | The main action, filled with the accent colour (red when `destructive`). The others are grey, as on iOS. |
 
 | Option       | Type             | Description                                                      |
 | ------------ | ---------------- | ---------------------------------------------------------------- |
 | `cancelable` | `boolean`        | Back closes an alert that has no `cancel` button. Default false. |
 | `onDismiss`  | `() => void`     | Fired when back closed it that way.                              |
-| `theme`      | `GlassViewTheme` | Default: the host's `theme` (`"system"` unless set).             |
+| `theme`      | `GlassViewTheme` | Default: the host's `theme` (`"auto"` unless set).               |
 
 `<GlassAlert visible title message buttons onRequestClose theme />` is the declarative form,
 controlled like `Modal`: its buttons don't close it, set `visible` to false in their `onPress`;

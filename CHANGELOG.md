@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 — 2026-12-05
 
 ### Added
 
@@ -43,8 +43,20 @@
   soft shadow. Members keep their content and presses; moving or swelling members reshape the
   glass every frame. Up to 8 per container.
 
+- `badges` on `AndroidGlassTabs`: a red badge per tab, drawn natively after the selection so it
+  stays red on the selected tab (it used to turn into an accent-coloured dot). `GlassTabBar` passes
+  `tabBarBadge` through it.
+- `pressHighlight` on `AndroidGlassView` (Android): how strongly a press lights up the glass.
+
 ### Changed
 
+- Glass alerts follow iOS 26 more closely: the card itself is the interactive glass (it swells and
+  stretches towards the finger on a button), buttons light up while held, only `isPreferred` is
+  filled, a title without a message is not bold, button labels are medium weight, and the host's
+  default `theme` is `"auto"`.
+- An `interactive` glass follows touches its children handle too.
+- The glass rim is a fixed ~0.75dp hairline on every size (it was 1.6% of the height, a thick white
+  line on a tall card).
 - **Visible:** rounded glass now has continuous corners by default. Pass
   `cornerCurve="circular"` for the 2.0 look.
 - A change of `theme` (including `system` following the colour scheme) now blends between the
