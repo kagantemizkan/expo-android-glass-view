@@ -1,20 +1,8 @@
-import {
-  AndroidGlassView,
-  GlassBackdropSource,
-  useGlassAppearance,
-  type GlassAppearance,
-  type GlassViewTheme,
-} from 'expo-android-glass-view';
-import { useState } from 'react';
+import { AndroidGlassView, useGlassAppearance } from 'expo-android-glass-view';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DemoTitle, PHOTOS, demoStyles } from '../lab/demo';
-
-/**
- * `theme="auto"`: scroll dark and light content under the cards; the auto glass switches looks
- * like iOS, the others stay as they are.
- */
+import ComponentPage, { PAGE_SOURCE } from '../components/ComponentPage';
+import { PHOTOS } from '../lab/demo';
 
 const BANDS: ({ color: string } | { photo: number })[] = [
   { color: '#ffffff' },
@@ -28,19 +16,13 @@ const BANDS: ({ color: string } | { photo: number })[] = [
   { color: '#000000' },
 ];
 
-const CARDS: { theme: GlassViewTheme; label: string }[] = [
-  { theme: 'auto', label: 'auto' },
-  { theme: 'system', label: 'system' },
-  { theme: 'light', label: 'light' },
-];
-
 export default function Adaptive() {
-  const insets = useSafeAreaInsets();
-  const [last, setLast] = useState<GlassAppearance | null>(null);
   return (
-    <View style={demoStyles.root}>
-      <GlassBackdropSource name="adaptive" style={demoStyles.fill}>
-        <ScrollView contentContainerStyle={{ paddingTop: 280, paddingBottom: 400 }}>
+    <ComponentPage
+      title="Auto theme"
+      hint="Scroll light and dark content under the glass"
+      background={
+        <ScrollView contentContainerStyle={styles.bands}>
           {BANDS.map((band, i) =>
             'photo' in band ? (
               <Image key={i} source={band.photo} style={styles.band} />
@@ -49,45 +31,30 @@ export default function Adaptive() {
             )
           )}
         </ScrollView>
-      </GlassBackdropSource>
-      <DemoTitle top={insets.top}>Auto theme</DemoTitle>
-      <View style={[styles.cards, { top: insets.top + 70 }]} pointerEvents="none">
-        {CARDS.map((card) => (
-          <AndroidGlassView
-            key={card.label}
-            backdropSource="adaptive"
-            theme={card.theme}
-            cornerRadius={24}
-            onAppearanceChange={card.theme === 'auto' ? setLast : undefined}
-            style={styles.card}>
-            <CardText label={card.label} />
-          </AndroidGlassView>
-        ))}
-      </View>
-      <Text style={[demoStyles.label, styles.footer, { bottom: insets.bottom + 24 }]}>
-        onAppearanceChange: {last ?? '—'}
-      </Text>
-    </View>
+      }>
+      <AndroidGlassView
+        backdropSource={PAGE_SOURCE}
+        theme="auto"
+        cornerRadius={32}
+        pointerEvents="none"
+        style={styles.card}>
+        <Label />
+      </AndroidGlassView>
+    </ComponentPage>
   );
 }
 
-/** Reads the look of the glass it is on, like content on an auto glass should. */
-function CardText({ label }: { label: string }) {
-  const appearance = useGlassAppearance();
-  const color = appearance === 'dark' ? '#fff' : '#000';
+/** Content on an auto glass reads its look. */
+function Label() {
+  const dark = useGlassAppearance() === 'dark';
   return (
-    <>
-      <Text style={[styles.cardTitle, { color }]}>{label}</Text>
-      <Text style={[styles.cardSub, { color }]}>{appearance}</Text>
-    </>
+    <Text style={[styles.label, { color: dark ? '#fff' : '#111' }]}>{dark ? 'dark' : 'light'}</Text>
   );
 }
 
 const styles = StyleSheet.create({
+  bands: { paddingTop: 300, paddingBottom: 400 },
   band: { width: '100%', height: 300 },
-  cards: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', gap: 12 },
-  card: { flex: 1, height: 110, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  cardTitle: { fontSize: 17, fontWeight: '700' },
-  cardSub: { fontSize: 13, fontWeight: '600', opacity: 0.7 },
-  footer: { position: 'absolute', left: 20 },
+  card: { width: 260, height: 160, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 17, fontWeight: '600' },
 });

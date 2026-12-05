@@ -6,10 +6,10 @@ import {
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DemoTitle, Photos, demoStyles } from './demo';
+import { Photos, demoStyles } from './demo';
 
 /** A tab's photos: scroll down to minimize the bar, up (or to the top) to expand it. */
-export default function TabScreen({ title }: { title: string }) {
+export default function TabScreen(_props: { title: string }) {
   const insets = useSafeAreaInsets();
   const onScroll = useGlassTabBarScrollHandler();
   return (
@@ -21,7 +21,6 @@ export default function TabScreen({ title }: { title: string }) {
           paddingBottom: GLASS_TAB_BAR_HEIGHT + GLASS_TAB_BAR_BOTTOM_GAP + insets.bottom + 16,
         }}
       />
-      <DemoTitle top={insets.top}>{title}</DemoTitle>
     </View>
   );
 }

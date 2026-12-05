@@ -11,15 +11,14 @@ const SECTIONS = Array.from(new Set(CASES.map((c) => c.group))).map((group) => (
 }));
 
 const DEMOS = [
-  { href: '/adaptive', label: 'Auto theme' },
-  { href: '/segmented', label: 'Segmented control' },
-  { href: '/tab-bar', label: 'Tab bar (expo-router)' },
-  { href: '/container', label: 'Glass container' },
-  { href: '/alert', label: 'Glass alerts' },
-  { href: '/merge-compare', label: 'Merged glass vs iOS (lab)' },
+  { href: '/merge-compare', label: 'Merged glass vs iOS' },
+  { href: '/glass-compare', label: 'Glass vs iOS' },
+  { href: '/tabs-compare', label: 'Tab bar vs iOS' },
+  { href: '/native-tabs', label: 'Native tab bar (reference)' },
+  { href: '/tour', label: 'Compare tour' },
 ] as const;
 
-/** The lab's index: device capabilities, then every case. */
+/** The lab, for working on the library: device capabilities, comparisons and every case. */
 export default function Home() {
   const insets = useSafeAreaInsets();
   const info = getBackdropInfo();
@@ -31,7 +30,7 @@ export default function Home() {
       keyExtractor={(item) => item.id}
       ListHeaderComponent={
         <View style={styles.info}>
-          <Text style={styles.h1}>Backdrop lab</Text>
+          <Text style={styles.h1}>Lab</Text>
           <Link href="/showcase" style={styles.showcase}>
             Showcase: every glass component →
           </Link>
