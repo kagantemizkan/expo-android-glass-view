@@ -41,6 +41,12 @@
   shader, each refracting around its own centre). Members keep their content and presses; moving
   or swelling members reshape the glass every frame. Up to 8 per container.
 
+- Glass alerts, like iOS 26's: `GlassAlertHost` around the app, `showGlassAlert()` with
+  `Alert.alert`'s arguments, and a declarative `<GlassAlert>`. A glass card over a dimmed screen
+  that zooms in, capsule buttons side by side (stacked from three), the main one filled with the
+  accent colour, Android's back pressing the `cancel` button. Drawn in the app's window, where the
+  glass can see the app; queued. On iOS `showGlassAlert` uses the system alert.
+
 ### Changed
 
 - **Visible:** rounded glass now has continuous corners by default. Pass
@@ -128,7 +134,7 @@ AGSL liquid glass shader, tuned to match iOS 26 Liquid Glass.
 ### Fixed
 
 - **1.0.1 crashed on Android when a menu opened or closed** (`UnsupportedOperationException:
-  Only CornerBasedShape is supported in lens effects`): it handed the menu's drop-shaped
+Only CornerBasedShape is supported in lens effects`): it handed the menu's drop-shaped
   silhouette to the glass lens, which only accepts rounded rectangles. The glass is drawn
   exactly as in 1.0.0 again. The drop shadow is now a separate layer behind it, with the
   same position, size, scale and fade, so it stays visible without touching the glass.

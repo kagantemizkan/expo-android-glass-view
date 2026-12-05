@@ -31,13 +31,13 @@ import {
 
 ## Platforms
 
-| Device                                | What you get                                                                 |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| Android 17 QPR (SDK 37.2) and newer   | Full glass over anything behind it, no setup                                 |
-| Android 13 and newer, below 37.2      | Full glass over the content of a `GlassBackdropSource`                       |
-| Android 12 and older                  | A flat surface in `fallbackColor`                                            |
-| Below 37.2 without a `backdropSource` | A flat surface in `fallbackColor`                                            |
-| iOS, web                              | Plain views with the same props, so shared code runs                         |
+| Device                                | What you get                                           |
+| ------------------------------------- | ------------------------------------------------------ |
+| Android 17 QPR (SDK 37.2) and newer   | Full glass over anything behind it, no setup           |
+| Android 13 and newer, below 37.2      | Full glass over the content of a `GlassBackdropSource` |
+| Android 12 and older                  | A flat surface in `fallbackColor`                      |
+| Below 37.2 without a `backdropSource` | A flat surface in `fallbackColor`                      |
+| iOS, web                              | Plain views with the same props, so shared code runs   |
 
 It is a native module, so it needs a development build (it does not run in Expo Go) and the React Native New
 Architecture. Built against Expo SDK 57 / React Native 0.86.
@@ -91,20 +91,20 @@ A container: its children draw on top of the glass and stay fully interactive.
 
 Accepts every `View` prop plus:
 
-| Prop               | Type                   | Default            | Description                                                                                            |
-| ------------------ | ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
-| `backdropSource`   | `string`               | —                  | Name of the `GlassBackdropSource` behind the glass. Needed below SDK 37.2, ignored on newer devices.  |
-| `cornerRadius`     | `number \| CornerRadii` | `0`              | Corner radius in dp, or one per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`). Use a large value (e.g. `999`) for a capsule. |
-| `cornerCurve`      | `"continuous" \| "circular"` | `"continuous"` | iOS's smooth corners, or circular arcs (see _Corners_).                                             |
-| `glassEffectStyle` | `"regular" \| "clear" \| "prominent"` | `"regular"` | `regular` is frosted with a surface tint; `clear` is lightly blurred and keeps the backdrop visible; `prominent` is filled with `tintColor` (see below). |
-| `theme`            | `"light" \| "dark" \| "system" \| "auto"` | `"light"` | Tint and fallback colours. `system` follows the app's colour scheme; `auto` follows what is behind the glass (see _Adaptive glass_). |
-| `onAppearanceChange` | `(appearance: "light" \| "dark") => void` | — | Fired when an `auto` glass changes look.                                                   |
-| `blurRadius`       | `number`               | from the style     | Blur in dp. Regular uses 5.2 on small glass and more on tall glass, like iOS; clear uses 2.5.        |
-| `refraction`       | `boolean`              | `true`             | The lens at the rim. `false` leaves blur and tint.                                                     |
-| `tintColor`        | `ColorValue`           | from style + theme | Surface colour; its alpha is how strongly it covers the backdrop.                                     |
-| `fallbackColor`    | `ColorValue`           | from `theme`       | Shown where there is no backdrop (see _Platforms_).                                                    |
-| `interactive`      | `boolean`              | `false`            | Pressable glass: it swells, leans towards the finger, lights up under it and springs back on release. |
-| `onPress`          | `() => void`           | —                  | Fired when a press on an `interactive` glass ends inside it.                                           |
+| Prop                 | Type                                      | Default            | Description                                                                                                                                              |
+| -------------------- | ----------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backdropSource`     | `string`                                  | —                  | Name of the `GlassBackdropSource` behind the glass. Needed below SDK 37.2, ignored on newer devices.                                                     |
+| `cornerRadius`       | `number \| CornerRadii`                   | `0`                | Corner radius in dp, or one per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`). Use a large value (e.g. `999`) for a capsule.                 |
+| `cornerCurve`        | `"continuous" \| "circular"`              | `"continuous"`     | iOS's smooth corners, or circular arcs (see _Corners_).                                                                                                  |
+| `glassEffectStyle`   | `"regular" \| "clear" \| "prominent"`     | `"regular"`        | `regular` is frosted with a surface tint; `clear` is lightly blurred and keeps the backdrop visible; `prominent` is filled with `tintColor` (see below). |
+| `theme`              | `"light" \| "dark" \| "system" \| "auto"` | `"light"`          | Tint and fallback colours. `system` follows the app's colour scheme; `auto` follows what is behind the glass (see _Adaptive glass_).                     |
+| `onAppearanceChange` | `(appearance: "light" \| "dark") => void` | —                  | Fired when an `auto` glass changes look.                                                                                                                 |
+| `blurRadius`         | `number`                                  | from the style     | Blur in dp. Regular uses 5.2 on small glass and more on tall glass, like iOS; clear uses 2.5.                                                            |
+| `refraction`         | `boolean`                                 | `true`             | The lens at the rim. `false` leaves blur and tint.                                                                                                       |
+| `tintColor`          | `ColorValue`                              | from style + theme | Surface colour; its alpha is how strongly it covers the backdrop.                                                                                        |
+| `fallbackColor`      | `ColorValue`                              | from `theme`       | Shown where there is no backdrop (see _Platforms_).                                                                                                      |
+| `interactive`        | `boolean`                                 | `false`            | Pressable glass: it swells, leans towards the finger, lights up under it and springs back on release.                                                    |
+| `onPress`            | `() => void`                              | —                  | Fired when a press on an `interactive` glass ends inside it.                                                                                             |
 
 Don't set `backgroundColor` on a glass view: it paints over the glass. Use `tintColor`.
 
@@ -125,7 +125,7 @@ function Label({ children }: { children: string }) {
 
 <AndroidGlassView backdropSource="screen" theme="auto" cornerRadius={24}>
   <Label>Follows the backdrop</Label>
-</AndroidGlassView>
+</AndroidGlassView>;
 ```
 
 - The glass measures its `backdropSource` (a small copy rendered off screen, at most four times a
@@ -185,7 +185,10 @@ closer than `spacing` they melt together like liquid. Move them apart (with an a
 a press that swells an `interactive` glass) and they pull apart again.
 
 ```tsx
-<AndroidGlassContainer backdropSource="screen" spacing={16} style={{ flexDirection: 'row', gap: 8 }}>
+<AndroidGlassContainer
+  backdropSource="screen"
+  spacing={16}
+  style={{ flexDirection: 'row', gap: 8 }}>
   <AndroidGlassView cornerRadius={999} interactive onPress={undo} style={{ width: 48, height: 48 }}>
     <Ionicons name="arrow-undo" size={22} />
   </AndroidGlassView>
@@ -199,9 +202,9 @@ The look is the container's: it takes `glassEffectStyle`, `blurRadius`, `tintCol
 (glass views inside without a `theme` of their own follow it) and `backdropSource`. The glass views
 inside give their shapes and keep their content and presses; their own look props are not used.
 
-| Prop      | Type     | Default | Description                                          |
-| --------- | -------- | ------- | ---------------------------------------------------- |
-| `spacing` | `number` | `0`     | dp: glass views closer than this melt together.      |
+| Prop      | Type     | Default | Description                                     |
+| --------- | -------- | ------- | ----------------------------------------------- |
+| `spacing` | `number` | `0`     | dp: glass views closer than this melt together. |
 
 - Up to 8 glass views per container; each uses its largest corner on all four.
 - Only `AndroidGlassView`s join (at any depth inside); tab bars, segmented controls, toggles and
@@ -231,7 +234,7 @@ const [tab, setTab] = useState(0);
       <Text>{t.label}</Text>
     </View>
   ))}
-</AndroidGlassTabs>
+</AndroidGlassTabs>;
 ```
 
 Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`, plus:
@@ -245,13 +248,13 @@ Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`,
 The bar is a 64dp capsule with a 4dp inset by default. The pressed droplet swells past the bar,
 so leave a little room around it.
 
-| Prop                          | Type         | Default | Description                                                              |
-| ----------------------------- | ------------ | ------- | ------------------------------------------------------------------------ |
-| `minimized`                   | `boolean`    | `false` | iOS 26's minimized bar (see below).                                      |
-| `onMinimizedPress`            | `() => void` | —       | Fired when the minimized circle is tapped: expand the bar here.          |
-| `accessory`                   | `ReactNode`  | —       | A separate glass circle at the trailing end, like iOS's search tab.      |
-| `onAccessoryPress`            | `() => void` | —       | Fired when the accessory is tapped.                                      |
-| `accessoryAccessibilityLabel` | `string`     | —       | The accessory's label for screen readers.                                |
+| Prop                          | Type         | Default | Description                                                         |
+| ----------------------------- | ------------ | ------- | ------------------------------------------------------------------- |
+| `minimized`                   | `boolean`    | `false` | iOS 26's minimized bar (see below).                                 |
+| `onMinimizedPress`            | `() => void` | —       | Fired when the minimized circle is tapped: expand the bar here.     |
+| `accessory`                   | `ReactNode`  | —       | A separate glass circle at the trailing end, like iOS's search tab. |
+| `onAccessoryPress`            | `() => void` | —       | Fired when the accessory is tapped.                                 |
+| `accessoryAccessibilityLabel` | `string`     | —       | The accessory's label for screen readers.                           |
 
 ### Minimizing on scroll
 
@@ -343,7 +346,7 @@ const [unit, setUnit] = useState(0);
   values={['Day', 'Week', 'Month']}
   selectedIndex={unit}
   onSegmentSelected={setUnit}
-/>
+/>;
 ```
 
 For icons or custom content, pass one child per segment instead of `values` (read the look with
@@ -351,12 +354,12 @@ For icons or custom content, pass one child per segment instead of `values` (rea
 
 Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`, plus:
 
-| Prop                | Type                      | Default | Description                                                         |
-| ------------------- | ------------------------- | ------- | ------------------------------------------------------------------- |
-| `values`            | `string[]`                | —       | Segment labels (13pt, black on light glass, white on dark).         |
-| `selectedIndex`     | `number`                  | —       | The selected segment. Without it, the control keeps its own.        |
-| `onSegmentSelected` | `(index: number) => void` | —       | Fired when the user taps a segment or drops the thumb on one.       |
-| `accentColor`       | `ColorValue`              | —       | Colour the selected segment's content takes. Default: its own.      |
+| Prop                | Type                      | Default | Description                                                    |
+| ------------------- | ------------------------- | ------- | -------------------------------------------------------------- |
+| `values`            | `string[]`                | —       | Segment labels (13pt, black on light glass, white on dark).    |
+| `selectedIndex`     | `number`                  | —       | The selected segment. Without it, the control keeps its own.   |
+| `onSegmentSelected` | `(index: number) => void` | —       | Fired when the user taps a segment or drops the thumb on one.  |
+| `accentColor`       | `ColorValue`              | —       | Colour the selected segment's content takes. Default: its own. |
 
 It is 36dp tall with a 2dp inset by default; segments share the width equally. The pressed thumb
 swells a little past the track, so leave a few dp around it.
@@ -405,6 +408,59 @@ swells a little past the track, so leave a few dp around it.
 
 The slider ignores values the app echoes back after the finger lifts, so a controlled slider
 does not jump back to an older value.
+
+## Glass alerts
+
+iOS 26's alert: a glass card over a dimmed screen, two capsule buttons side by side (more stack),
+the main action filled with the accent colour.
+
+React Native's `Modal` is a window of its own, which glass can't see through, so the alerts are
+drawn in the app's window by a host. Put it around the app, inside your providers and outside the
+navigator:
+
+```tsx
+import { GlassAlertHost, showGlassAlert } from 'expo-android-glass-view';
+
+export default function App() {
+  return (
+    <GlassAlertHost>
+      <Navigation />
+    </GlassAlertHost>
+  );
+}
+
+showGlassAlert('Explore new tools that will let your apps flourish.', undefined, [
+  { text: 'Cancel', style: 'cancel' },
+  { text: 'Accept', onPress: accept },
+]);
+```
+
+`showGlassAlert(title, message?, buttons?, options?)` takes `Alert.alert`'s arguments. On iOS,
+whose system alert is Liquid Glass already, and when no host is mounted, it calls `Alert.alert`.
+Alerts queue: the next one opens when the current one closes. A button closes the alert, then
+runs its `onPress`.
+
+| Button field  | Type                                     | Description                                                                                          |
+| ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `text`        | `string`                                 | Default `"OK"`.                                                                                      |
+| `onPress`     | `() => void`                             | Runs after the alert closed.                                                                         |
+| `style`       | `"default" \| "cancel" \| "destructive"` | `cancel` is also Android's back button; `destructive` is red.                                        |
+| `isPreferred` | `boolean`                                | The main action, filled. Without one, the last `default` button next to a `cancel` button is filled. |
+
+| Option       | Type             | Description                                                      |
+| ------------ | ---------------- | ---------------------------------------------------------------- |
+| `cancelable` | `boolean`        | Back closes an alert that has no `cancel` button. Default false. |
+| `onDismiss`  | `() => void`     | Fired when back closed it that way.                              |
+| `theme`      | `GlassViewTheme` | Default: the host's `theme` (`"system"` unless set).             |
+
+`<GlassAlert visible title message buttons onRequestClose theme />` is the declarative form,
+controlled like `Modal`: its buttons don't close it, set `visible` to false in their `onPress`;
+`onRequestClose` is Android's back when there is no `cancel` button. Inside a host it shows there
+(on iOS too, with the plain fallback card); without one it opens a `Modal`, where the glass has
+nothing behind it and shows its plain colour below SDK 37.2.
+
+The host is a `GlassBackdropSource` named `GLASS_ALERT_SOURCE`, so the card shows the app below
+SDK 37.2. While an alert is open, screen readers stay in it.
 
 ## `GlassBackdropSource`
 
@@ -468,13 +524,13 @@ scroll. On low-end devices, keep the number of glass views on screen moderate.
 
 ## Migrating from 1.x
 
-| 1.x                                            | 2.0                                                                                       |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Glass sees the window without setup            | Below SDK 37.2, wrap the content in `GlassBackdropSource` and set `backdropSource`        |
-| `AndroidGlassButton`                           | `AndroidGlassView` with `interactive` and `onPress`, its content as children              |
-| `AndroidGlassBottomTabs` + `AndroidGlassTab`   | `AndroidGlassTabs` with plain views as tabs                                               |
-| `AndroidGlassMenu`, `AndroidGlassMenuProvider` | Removed: use a JS menu or the platform menu                                               |
-| `MinimizeOnScrollProvider` and its hooks       | Removed                                                                                   |
+| 1.x                                                                                                                                             | 2.0                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Glass sees the window without setup                                                                                                             | Below SDK 37.2, wrap the content in `GlassBackdropSource` and set `backdropSource`               |
+| `AndroidGlassButton`                                                                                                                            | `AndroidGlassView` with `interactive` and `onPress`, its content as children                     |
+| `AndroidGlassBottomTabs` + `AndroidGlassTab`                                                                                                    | `AndroidGlassTabs` with plain views as tabs                                                      |
+| `AndroidGlassMenu`, `AndroidGlassMenuProvider`                                                                                                  | Removed: use a JS menu or the platform menu                                                      |
+| `MinimizeOnScrollProvider` and its hooks                                                                                                        | Removed                                                                                          |
 | `blurGradient`, `refractionHeight`, `refractionAmount`, `chromaticAberration`, `depthEffect`, `vibrancy`, `highlight`, `shadow`, `surfaceColor` | Replaced by `glassEffectStyle` (`regular` / `clear`), `refraction`, `blurRadius` and `tintColor` |
 
 2.0 has no Jetpack Compose dependency. Rebuild the Android app or development client after

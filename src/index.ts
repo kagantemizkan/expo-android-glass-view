@@ -25,3 +25,10 @@ export {
 } from './minimizeOnScroll';
 export { useGlassTabState } from './tabState';
 export type { GlassTabState } from './tabState';
+export { GlassAlertHost, GlassAlert, showGlassAlert, GLASS_ALERT_SOURCE } from './GlassAlert';
+export type {
+  GlassAlertButton,
+  GlassAlertOptions,
+  GlassAlertHostProps,
+  GlassAlertProps,
+} from './GlassAlert';
