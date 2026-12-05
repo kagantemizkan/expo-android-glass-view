@@ -10,6 +10,15 @@ const SECTIONS = Array.from(new Set(CASES.map((c) => c.group))).map((group) => (
   data: CASES.filter((c) => c.group === group),
 }));
 
+const DEMOS = [
+  { href: '/adaptive', label: 'Auto theme' },
+  { href: '/segmented', label: 'Segmented control' },
+  { href: '/tab-bar', label: 'Tab bar (expo-router)' },
+  { href: '/container', label: 'Glass container' },
+  { href: '/alert', label: 'Glass alerts' },
+  { href: '/merge-compare', label: 'Merged glass vs iOS (lab)' },
+] as const;
+
 /** The lab's index: device capabilities, then every case. */
 export default function Home() {
   const insets = useSafeAreaInsets();
@@ -26,6 +35,11 @@ export default function Home() {
           <Link href="/showcase" style={styles.showcase}>
             Showcase: every glass component →
           </Link>
+          {DEMOS.map((demo) => (
+            <Link key={demo.href} href={demo.href} style={styles.demo}>
+              {demo.label} →
+            </Link>
+          ))}
           <Text style={styles.mono}>
             SDK {info.sdkFull} ({info.sdkIntFull}){'\n'}
             View.setBackdropRenderEffect: {String(info.supported)}
@@ -57,6 +71,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingVertical: 8,
   },
+  demo: { color: '#0a84ff', fontSize: 16, fontWeight: '600', paddingVertical: 6 },
   mono: { color: '#30d158', fontFamily: 'monospace', fontSize: 12, marginTop: 8 },
   section: {
     color: '#8e8e93',

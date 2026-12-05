@@ -25,6 +25,12 @@ const PHOTOS = [
   require('../../assets/gallery/15.jpg'),
 ];
 
+const CORNERS = [
+  { label: 'continuous', radius: 28, curve: 'continuous' as const },
+  { label: 'circular', radius: 28, curve: 'circular' as const },
+  { label: 'per corner', radius: { topLeft: 28, bottomRight: 28 }, curve: 'continuous' as const },
+];
+
 const TABS = [
   { label: 'Home', icon: 'home' as const },
   { label: 'Search', icon: 'search' as const },
@@ -99,6 +105,31 @@ export default function Showcase() {
           <Text style={[styles.cardText, { color: ink }]}>interactive · pressed {presses}×</Text>
         </AndroidGlassView>
 
+        <AndroidGlassView
+          backdropSource="showcase"
+          theme={theme}
+          glassEffectStyle="prominent"
+          interactive
+          onPress={() => setPresses((n) => n + 1)}
+          cornerRadius={999}
+          style={styles.button}>
+          <Text style={[styles.cardText, styles.onAccent]}>prominent</Text>
+        </AndroidGlassView>
+
+        <View style={styles.row} pointerEvents="none">
+          {CORNERS.map((corner) => (
+            <AndroidGlassView
+              key={corner.label}
+              backdropSource="showcase"
+              theme={theme}
+              cornerRadius={corner.radius}
+              cornerCurve={corner.curve}
+              style={styles.cornerCard}>
+              <Text style={[styles.cardSub, { color: ink }]}>{corner.label}</Text>
+            </AndroidGlassView>
+          ))}
+        </View>
+
         <View style={styles.controlRow}>
           <Text style={styles.label}>AndroidGlassToggle</Text>
           <AndroidGlassToggle
@@ -162,7 +193,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
   card: {
     flex: 1,
-    height: 120,
+    height: 96,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -170,6 +201,8 @@ const styles = StyleSheet.create({
   cardText: { fontSize: 15, fontWeight: '700', color: '#111' },
   cardSub: { fontSize: 12, fontWeight: '600', color: '#333' },
   button: { height: 56, alignItems: 'center', justifyContent: 'center' },
+  onAccent: { color: '#fff' },
+  cornerCard: { flex: 1, height: 88, alignItems: 'center', justifyContent: 'center' },
   controlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: {
     color: '#fff',
