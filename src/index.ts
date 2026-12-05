@@ -9,3 +9,18 @@ export { default as GlassBackdropSource } from './GlassBackdropSource';
 export { default as getBackdropInfo } from './getBackdropInfo';
 export { useGlassAppearance } from './appearance';
 export * from './AndroidGlassView.types';
+export {
+  default as GlassTabBar,
+  GlassTabBarScreen,
+  GLASS_TAB_BAR_SOURCE,
+  GLASS_TAB_BAR_HEIGHT,
+  GLASS_TAB_BAR_BOTTOM_GAP,
+} from './GlassTabBar';
+export type { GlassTabBarProps, GlassTabBarOptions } from './GlassTabBar';
+export {
+  useGlassTabBarScrollHandler,
+  useGlassTabBarMinimized,
+  setGlassTabBarMinimized,
+} from './minimizeOnScroll';
+export { useGlassTabState } from './tabState';
+export type { GlassTabState } from './tabState';

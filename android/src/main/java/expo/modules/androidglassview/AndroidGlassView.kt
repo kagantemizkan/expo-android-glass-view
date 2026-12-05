@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
@@ -99,9 +100,34 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
 
   private val density = resources.displayMetrics.density
 
+  /**
+   * Where the glass is drawn inside this view, in px; null: the whole view. The tab bar shrinks it
+   * to a circle when it minimizes, without a new layout.
+   */
+  private var glassBounds: RectF? = null
+
+  private val glassLeft: Float get() = glassBounds?.left ?: 0f
+  private val glassTop: Float get() = glassBounds?.top ?: 0f
+  private val glassWidth: Float get() = glassBounds?.width() ?: width.toFloat()
+  private val glassHeight: Float get() = glassBounds?.height() ?: height.toFloat()
+
+  /** Moves the glass to [rect] (view px; null: the whole view) and redraws it there. */
+  protected fun setGlassBounds(rect: RectF?) {
+    if (rect == glassBounds) return
+    glassBounds = rect?.let { RectF(it) }
+    updateShape()
+    invalidateOutline()
+    try {
+      if (width > 0 && height > 0) applyBackdrop()
+    } catch (t: Throwable) {
+      Log.w(TAG, "glass bounds failed", t)
+    }
+    invalidate()
+  }
+
   /** The glass's height in dp (0 before layout): iOS frosts taller glass more. */
   private val heightDp: Float
-    get() = height / density
+    get() = glassHeight / density
 
   /** The blur in effect: the prop, else the style's (lab effects: none unless given). */
   private val effectiveBlur: Float
@@ -125,8 +151,8 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
    */
   private fun styleUniforms(): Map<String, Float> {
     val tint = surfaceTint()
-    val band = if (height > 0) {
-      mapOf("lensRefraction" to (glassEffectStyle.lensBand * density / height).coerceIn(0.02f, 0.5f))
+    val band = if (glassHeight > 0) {
+      mapOf("lensRefraction" to (glassEffectStyle.lensBand * density / glassHeight).coerceIn(0.02f, 0.5f))
     } else {
       emptyMap()
     }
@@ -303,10 +329,17 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   }
 
   private fun updateShape() {
+    val curve = if (labEffect == null) cornerCurve else CornerCurve.CIRCULAR
+    val bounds = glassBounds
+    if (bounds != null) {
+      shape = GlassShape.of(bounds.width(), bounds.height(), radiiPx(), curve)
+      shape.path(shapePath, bounds.left, bounds.top, bounds.width(), bounds.height())
+      return
+    }
     val m = margin * density
     val w = (width - 2 * m).coerceAtLeast(0f)
     val h = (height - 2 * m).coerceAtLeast(0f)
-    shape = GlassShape.of(w, h, radiiPx(), if (labEffect == null) cornerCurve else CornerCurve.CIRCULAR)
+    shape = GlassShape.of(w, h, radiiPx(), curve)
     shape.path(shapePath, m, m, w, h)
   }
 
@@ -342,7 +375,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     }
     setWillNotDraw(false)
     invalidate()
-    clipToOutline = clip && (!shape.isRect || margin > 0f)
+    clipToOutline = clipsToShape()
     invalidateOutline()
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -413,6 +446,9 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
       background = GlassShapeDrawable(surface) { shapePath }
     }
   }
+
+  /** Whether the view clips to the glass's shape (the tab bar doesn't: its droplet swells past it). */
+  protected open fun clipsToShape(): Boolean = clip && (!shape.isRect || margin > 0f)
 
   /** How this glass gets its backdrop right now. */
   internal val mode: BackdropMode
@@ -699,13 +735,15 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     shape = shape,
     height = refractionHeight * density,
     amount = amount * density,
-    width = width.toFloat(),
-    heightPx = height.toFloat(),
+    width = glassWidth,
+    heightPx = glassHeight,
+    glassX = glassLeft,
+    glassY = glassTop,
     margin = margin * density,
     uniforms = if (labEffect == null) styleUniforms() + uniforms else uniforms,
     press = highlightProgress,
-    touchX = highlightX,
-    touchY = highlightY,
+    touchX = highlightX - glassLeft,
+    touchY = highlightY - glassTop,
   )
 
   private companion object {

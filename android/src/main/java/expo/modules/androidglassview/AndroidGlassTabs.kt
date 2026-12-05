@@ -36,6 +36,33 @@ import kotlin.math.roundToInt
 open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassView(context, appContext) {
 
   private val onTabSelected by EventDispatcher<Map<String, Any?>>()
+  private val onMinimizedPress by EventDispatcher<Map<String, Any?>>()
+
+  /**
+   * iOS 26's minimized tab bar: the glass shrinks to a circle at the leading edge holding the
+   * selected tab, the other tabs fade out. The view keeps its layout size; only the glass and the
+   * tabs move, so nothing lays out again. A tap on the circle fires `onMinimizedPress`.
+   */
+  var minimized: Boolean = false
+    set(value) {
+      if (field == value) return
+      field = value
+      collapse.target = if (value) 1f else 0f
+      if (width == 0) {
+        collapse.snapTo(collapse.target)
+      } else {
+        collapseLoop.start()
+      }
+    }
+
+  private val collapse = Spring(dampingRatio = 0.85f, stiffness = 260f, threshold = 0.001f)
+  private val collapseLoop = FrameLoop { seconds ->
+    collapse.step(seconds)
+    applyCollapse()
+    !collapse.isAtRest
+  }
+  private val glassRect = RectF()
+  private var minimizedDown = false
 
   var tabsCount: Int = 0
     set(value) {
@@ -104,10 +131,21 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
     isClickable = true
   }
 
+  /** The last `selectedIndex` from JS. */
+  private var requestedIndex = 0
+
+  /**
+   * Goes back to the last `selectedIndex` from JS: a `tabPress` listener vetoed the user's choice,
+   * so the prop did not change and would not move the droplet back on its own.
+   */
+  fun resyncSelection() = setSelectedIndex(requestedIndex)
+
   fun setSelectedIndex(index: Int) {
+    requestedIndex = index
     val target = index.coerceIn(0, (tabsCount - 1).coerceAtLeast(0))
     if (target == currentIndex) return
     currentIndex = target
+    if (collapse.value > 0.0005f) applyCollapse()
     if (width == 0 || gesture != Gesture.None) {
       if (gesture == Gesture.None) snapToSelection()
       return
@@ -227,6 +265,7 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
 
   override fun onTouchEvent(event: MotionEvent): Boolean {
     if (!isEnabled || tabsCount == 0) return false
+    if (minimized || collapse.value > 0.5f) return onMinimizedTouch(event)
     claim.onEvent(event)
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
@@ -291,11 +330,113 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
     super.onSizeChanged(w, h, oldw, oldh)
     snapToSelection()
+    applyCollapse()
+  }
+
+  // --- Minimizing ---
+
+  /** The minimized circle: the bar's height less 8dp, at the leading edge, centred vertically. */
+  private fun collapsedRect(out: RectF) {
+    val d = (height - 8f * density).coerceAtLeast(0f)
+    val left = if (isRtl) width - d - 4f * density else 4f * density
+    out.set(left, (height - d) / 2f, left + d, (height + d) / 2f)
+  }
+
+  private val collapsedTmp = RectF()
+
+  // Outside the shrinking glass the effect must not show (it would be the backdrop, blurred).
+  override fun clipsToShape(): Boolean = super.clipsToShape() || collapse.value > 0.0005f
+
+  /** Places the glass and the tabs for the current collapse (0: the bar, 1: the circle). */
+  private fun applyCollapse() {
+    if (width == 0 || height == 0) return
+    val c = collapse.value
+    if (c <= 0.0005f) {
+      setGlassBounds(null)
+      clipToOutline = clipsToShape()
+      for (i in 0 until childCount) {
+        getChildAt(i).apply {
+          alpha = 1f
+          translationX = 0f
+        }
+      }
+      invalidate()
+      return
+    }
+    collapsedRect(collapsedTmp)
+    glassRect.set(
+      collapsedTmp.left * c,
+      collapsedTmp.top * c,
+      width + (collapsedTmp.right - width) * c,
+      height + (collapsedTmp.bottom - height) * c,
+    )
+    setGlassBounds(glassRect)
+    clipToOutline = clipsToShape()
+    val fade = (1f - c * 2f).coerceIn(0f, 1f)
+    for (i in 0 until childCount) {
+      val child = getChildAt(i)
+      if (i == currentIndex) {
+        child.alpha = 1f
+        child.translationX = (collapsedTmp.centerX() - (child.left + child.width / 2f)) * c
+      } else {
+        child.alpha = fade
+        child.translationX = 0f
+      }
+    }
+    invalidate()
+  }
+
+  /** Minimized: the tabs as they are, the selected one in the accent colour; no droplet. */
+  private fun drawCollapsed(canvas: Canvas) {
+    val tint = selectionTint
+    val time = drawingTime
+    for (i in 0 until childCount) {
+      val child = getChildAt(i)
+      if (child.visibility != VISIBLE) continue
+      if (i == currentIndex && tint != null) {
+        tintPaint.colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN)
+        tintPaint.alpha = 255
+        val save = canvas.saveLayer(null, tintPaint)
+        drawChild(canvas, child, time)
+        canvas.restoreToCount(save)
+      } else {
+        drawChild(canvas, child, time)
+      }
+    }
+  }
+
+  /** Minimized: a tap on the circle fires onMinimizedPress; touches elsewhere pass through. */
+  private fun onMinimizedTouch(event: MotionEvent): Boolean {
+    collapsedRect(collapsedTmp)
+    when (event.actionMasked) {
+      MotionEvent.ACTION_DOWN -> {
+        if (!collapsedTmp.contains(event.x, event.y)) return false
+        startX = event.x
+        startY = event.y
+        minimizedDown = true
+      }
+      MotionEvent.ACTION_MOVE -> {
+        if (abs(event.x - startX) > touchSlop || abs(event.y - startY) > touchSlop) minimizedDown = false
+      }
+      MotionEvent.ACTION_UP -> {
+        if (minimizedDown && collapsedTmp.contains(event.x, event.y)) {
+          playSoundEffect(android.view.SoundEffectConstants.CLICK)
+          onMinimizedPress(emptyMap())
+        }
+        minimizedDown = false
+      }
+      MotionEvent.ACTION_CANCEL -> minimizedDown = false
+    }
+    return true
   }
 
   override fun dispatchDraw(canvas: Canvas) {
     if (tabsCount == 0 || width == 0 || height == 0) {
       super.dispatchDraw(canvas)
+      return
+    }
+    if (collapse.value > 0.0005f) {
+      drawCollapsed(canvas)
       return
     }
 
@@ -362,6 +503,7 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
 
   override fun onDetachedFromWindow() {
     loop.stop()
+    collapseLoop.stop()
     super.onDetachedFromWindow()
   }
 

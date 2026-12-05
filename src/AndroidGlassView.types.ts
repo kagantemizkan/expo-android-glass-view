@@ -107,6 +107,21 @@ export type AndroidGlassTabsProps = Omit<
   accentColor?: ColorValue;
   /** One child per tab; tabs get equal widths. */
   children?: React.ReactNode;
+  /**
+   * iOS 26's minimized tab bar: the glass shrinks to a circle at the leading edge holding the
+   * selected tab, the others fade out. Drive it with `useGlassTabBarScrollHandler`, or yourself.
+   * Tabs can hide their labels while minimized with `useGlassTabState()`.
+   */
+  minimized?: boolean;
+  /** Fired when the minimized circle is tapped: expand the bar here. */
+  onMinimizedPress?: () => void;
+  /**
+   * A separate glass circle at the trailing end, like iOS's search tab. With it, `style` places
+   * the row of bar and circle.
+   */
+  accessory?: React.ReactNode;
+  onAccessoryPress?: () => void;
+  accessoryAccessibilityLabel?: string;
 };
 
 export type AndroidGlassSegmentedControlProps = Omit<

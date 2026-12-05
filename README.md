@@ -212,6 +212,90 @@ Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`,
 The bar is a 64dp capsule with a 4dp inset by default. The pressed droplet swells past the bar,
 so leave a little room around it.
 
+| Prop                          | Type         | Default | Description                                                              |
+| ----------------------------- | ------------ | ------- | ------------------------------------------------------------------------ |
+| `minimized`                   | `boolean`    | `false` | iOS 26's minimized bar (see below).                                      |
+| `onMinimizedPress`            | `() => void` | —       | Fired when the minimized circle is tapped: expand the bar here.          |
+| `accessory`                   | `ReactNode`  | —       | A separate glass circle at the trailing end, like iOS's search tab.      |
+| `onAccessoryPress`            | `() => void` | —       | Fired when the accessory is tapped.                                      |
+| `accessoryAccessibilityLabel` | `string`     | —       | The accessory's label for screen readers.                                |
+
+### Minimizing on scroll
+
+Like iOS's `tabBarMinimizeBehavior(.onScrollDown)`: scrolling a list down shrinks the glass to a
+circle at the leading edge holding the selected tab, and the other tabs fade out; scrolling up,
+reaching the top or tapping the circle brings the bar back. Only the glass and the tabs move, the
+bar does not lay out again. Tabs hide their labels while minimized with `useGlassTabState()`.
+
+```tsx
+import {
+  AndroidGlassTabs,
+  setGlassTabBarMinimized,
+  useGlassTabBarMinimized,
+  useGlassTabBarScrollHandler,
+  useGlassTabState,
+} from 'expo-android-glass-view';
+
+function Screen() {
+  const onScroll = useGlassTabBarScrollHandler();
+  return <FlatList onScroll={onScroll} scrollEventThrottle={16} /* … */ />;
+}
+
+function Tab({ icon, label }: { icon: string; label: string }) {
+  const state = useGlassTabState();
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <Ionicons name={icon} size={24} />
+      {state?.minimized ? null : <Text>{label}</Text>}
+    </View>
+  );
+}
+
+const minimized = useGlassTabBarMinimized();
+<AndroidGlassTabs
+  backdropSource="screen"
+  minimized={minimized}
+  onMinimizedPress={() => setGlassTabBarMinimized(false)}
+  accessory={<Ionicons name="search" size={24} />}
+  onAccessoryPress={openSearch}
+  /* … */
+/>;
+```
+
+With an `accessory`, `style` places the row of the bar and the circle; the minimized circle stays
+at the leading edge and the accessory at the trailing one.
+
+## `GlassTabBar` (React Navigation and expo-router)
+
+A ready tab bar for React Navigation's bottom tabs and expo-router's `Tabs`, with minimizing on
+scroll built in. It reads each route's standard options: `tabBarIcon`, `tabBarLabel` (or `title`),
+`tabBarActiveTintColor` / `tabBarInactiveTintColor`, `tabBarBadge`, `tabBarAccessibilityLabel`,
+`tabBarButtonTestID`. Routes hidden with `tabBarItemStyle: { display: 'none' }` (expo-router's
+`href: null`) are left out, and `tabPress` listeners can still prevent a switch.
+
+```tsx
+import { GlassTabBar, GlassTabBarScreen } from 'expo-android-glass-view';
+import { Tabs } from 'expo-router';
+
+export default function Layout() {
+  return (
+    <Tabs
+      tabBar={(props) => <GlassTabBar {...props} theme="auto" />}
+      // What the glass shows below SDK 37.2 (and what theme="auto" measures).
+      screenLayout={({ children }) => <GlassTabBarScreen>{children}</GlassTabBarScreen>}>
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color, size }) => /* … */ }} />
+    </Tabs>
+  );
+}
+```
+
+The bar floats over the screens, 16dp from the sides and `GLASS_TAB_BAR_BOTTOM_GAP` above the
+bottom inset. Give scrolling content `GLASS_TAB_BAR_HEIGHT + GLASS_TAB_BAR_BOTTOM_GAP` plus the
+bottom inset of bottom padding, and `onScroll={useGlassTabBarScrollHandler()}` to minimize it.
+Options: `theme`, `glassEffectStyle`, `tintColor`, `accessory` / `onAccessoryPress` /
+`accessoryAccessibilityLabel`, `backdropSource` (default `GLASS_TAB_BAR_SOURCE`),
+`minimizeOnScroll` (default true) and `style`. Long presses are not reported.
+
 ## `AndroidGlassSegmentedControl`
 
 A glass segmented control, like iOS 26's: a glass track with an opaque thumb (white, dark grey in

@@ -31,8 +31,10 @@ class ExpoAndroidGlassViewModule : Module() {
 
     View(AndroidGlassTabs::class) {
       Name("AndroidGlassTabs")
-      Events("onBackdropStatus", "onTabSelected", "onAppearanceChange")
+      Events("onBackdropStatus", "onTabSelected", "onAppearanceChange", "onMinimizedPress")
       glassProps<AndroidGlassTabs>()
+      Prop("minimized") { view: AndroidGlassTabs, value: Boolean? -> view.minimized = value ?: false }
+      Prop("selectionRevision") { view: AndroidGlassTabs, _: Int? -> view.resyncSelection() }
       Prop("tabsCount") { view: AndroidGlassTabs, value: Int? -> view.tabsCount = value ?: 0 }
       Prop("selectedIndex") { view: AndroidGlassTabs, value: Int? -> view.setSelectedIndex(value ?: 0) }
       Prop("accentColor") { view: AndroidGlassTabs, value: Int? -> view.accentColor = value }

@@ -25,6 +25,17 @@
   track, an opaque thumb with a soft shadow that turns into a glass lens while pressed, tap / drag /
   scrub. Segments from `values` or as children.
 
+- Minimized tab bar, like iOS 26: `AndroidGlassTabs`'s `minimized` shrinks the glass to a circle
+  at the leading edge with the selected tab, without a new layout; `onMinimizedPress` fires on a
+  tap. `useGlassTabBarScrollHandler`, `useGlassTabBarMinimized` and `setGlassTabBarMinimized`
+  minimize it while a list scrolls down; `useGlassTabState()` lets tabs hide their labels.
+- An accessory circle beside the tab bar (`accessory`, `onAccessoryPress`), like iOS's search tab.
+- `GlassTabBar`: a ready tab bar for React Navigation's bottom tabs and expo-router's `Tabs`
+  (`tabBar` prop), reading the standard route options, with `GlassTabBarScreen` for the
+  navigator's `screenLayout`.
+- A tab bar whose `tabPress` was prevented (its `selectedIndex` did not change) moves the droplet
+  back.
+
 ### Changed
 
 - **Visible:** rounded glass now has continuous corners by default. Pass
