@@ -37,6 +37,21 @@ internal data class EffectParams(
   /** Where the glass's top-left is in the view, when it is smaller than the view (px). */
   val glassX: Float = 0f,
   val glassY: Float = 0f,
+  /** A container's glass: its members' shapes, joined (see [LiquidGlassShader.MERGED_SOURCE]). */
+  val merged: MergedShapes? = null,
+  /**
+   * Draw the (masked) glass over the untouched backdrop: on the platform path the effect replaces
+   * everything behind the view, and a container is larger than its shapes.
+   */
+  val blendOverBackdrop: Boolean = false,
+)
+
+/** The shapes of a container's members, in the container's px (see the merged shader). */
+internal class MergedShapes(
+  /** centre x, centre y, half width, half height per shape. */
+  val rects: FloatArray,
+  /** corner extent, exponent, 0, 0 per shape. */
+  val corners: FloatArray,
 )
 
 /**
@@ -97,14 +112,27 @@ internal object BackdropEffects {
         )
       }
       // arya3d/liquid-glass-webgpu, ported (see LiquidGlassShader).
-      "liquid" -> runtime(LiquidGlassShader.SOURCE, p)
+      "liquid" -> runtime(glassSource(p), p)?.let { overBackdrop(it, p) }
       // The same glass over a lightly blurred backdrop.
-      "liquid-blur" -> runtime(LiquidGlassShader.SOURCE, p)?.let { glass ->
-        RenderEffect.createChainEffect(glass, RenderEffect.createBlurEffect(p.radius, p.radius, p.tileMode))
+      "liquid-blur" -> runtime(glassSource(p), p)?.let { glass ->
+        overBackdrop(
+          RenderEffect.createChainEffect(glass, RenderEffect.createBlurEffect(p.radius, p.radius, p.tileMode)),
+          p,
+        )
       }
       else -> throw IllegalArgumentException("Unknown effect '${p.name}'")
     }
   }
+
+  private fun glassSource(p: EffectParams) =
+    if (p.merged != null) LiquidGlassShader.MERGED_SOURCE else LiquidGlassShader.SOURCE
+
+  private fun overBackdrop(effect: RenderEffect, p: EffectParams): RenderEffect =
+    if (p.blendOverBackdrop) {
+      RenderEffect.createBlendModeEffect(RenderEffect.createOffsetEffect(0f, 0f), effect, BlendMode.SRC_OVER)
+    } else {
+      effect
+    }
 
   private val FLOAT_UNIFORM = Regex("""uniform\s+float\s+(\w+)\s*;""")
 
@@ -135,6 +163,11 @@ internal object BackdropEffects {
     if (source.contains("uniform float2 touch")) shader.setFloatUniform("touch", p.touchX, p.touchY)
     if (source.contains("uniform float2 origin")) {
       shader.setFloatUniform("origin", p.origin + p.glassX, p.origin + p.glassY)
+    }
+    if (source.contains("uniform float4 shapeRects")) {
+      val merged = p.merged ?: MergedShapes(FloatArray(4 * LiquidGlassShader.MAX_SHAPES), FloatArray(4 * LiquidGlassShader.MAX_SHAPES))
+      shader.setFloatUniform("shapeRects", merged.rects)
+      shader.setFloatUniform("shapeCorners", merged.corners)
     }
     if (source.contains("uniform float4 cornerExtent")) {
       val shape = p.shape ?: GlassShape.circular(p.width, p.heightPx, p.cornerRadius)

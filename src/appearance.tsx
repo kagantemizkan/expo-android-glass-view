@@ -5,6 +5,23 @@ import type { GlassAppearance, GlassViewTheme } from './AndroidGlassView.types';
 
 const GlassAppearanceContext = React.createContext<GlassAppearance | null>(null);
 
+/** The look of the container a glass view is in: its members follow it unless given a theme. */
+const ContainerAppearanceContext = React.createContext<GlassAppearance | null>(null);
+
+export function ContainerAppearanceProvider({
+  value,
+  children,
+}: {
+  value: GlassAppearance;
+  children?: React.ReactNode;
+}) {
+  return (
+    <ContainerAppearanceContext.Provider value={value}>
+      {children}
+    </ContainerAppearanceContext.Provider>
+  );
+}
+
 /**
  * The look of the nearest glass view above: `light` or `dark`. Use it to colour content on an
  * `auto` or `system` glass (dark text on light glass, white text on dark glass). Null outside a
@@ -37,7 +54,9 @@ export function useGlassTheme(
   onAppearanceChange: ((appearance: GlassAppearance) => void) | undefined
 ) {
   const scheme = useColorScheme();
-  const requested = theme ?? 'light';
+  const container = React.useContext(ContainerAppearanceContext);
+  // In a container, a glass without a theme of its own takes the container's look.
+  const requested = theme ?? container ?? 'light';
   const base: GlassAppearance =
     requested === 'light' || requested === 'dark'
       ? requested

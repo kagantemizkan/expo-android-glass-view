@@ -124,6 +124,23 @@ export type AndroidGlassTabsProps = Omit<
   accessoryAccessibilityLabel?: string;
 };
 
+export type AndroidGlassContainerProps = ViewProps &
+  Pick<
+    AndroidGlassViewProps,
+    | 'glassEffectStyle'
+    | 'blurRadius'
+    | 'tintColor'
+    | 'theme'
+    | 'onAppearanceChange'
+    | 'backdropSource'
+  > & {
+    /**
+     * dp: glass views inside closer than this melt together, like iOS's `GlassEffectContainer`.
+     * Default 0 (they only touch).
+     */
+    spacing?: number;
+  };
+
 export type AndroidGlassSegmentedControlProps = Omit<
   AndroidGlassViewProps,
   'interactive' | 'onPress' | 'children'

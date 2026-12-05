@@ -51,6 +51,14 @@ class ExpoAndroidGlassViewModule : Module() {
       OnViewDidUpdateProps { view: AndroidGlassSegmentedControl -> view.commit() }
     }
 
+    View(AndroidGlassContainer::class) {
+      Name("AndroidGlassContainer")
+      Events("onBackdropStatus", "onAppearanceChange")
+      glassProps<AndroidGlassContainer>()
+      Prop("spacing") { view: AndroidGlassContainer, value: Float? -> view.spacing = value ?: 0f }
+      OnViewDidUpdateProps { view: AndroidGlassContainer -> view.commit() }
+    }
+
     View(GlassBackdropSource::class) {
       Name("GlassBackdropSource")
       Prop("name") { view: GlassBackdropSource, value: String? -> view.sourceName = value }

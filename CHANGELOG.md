@@ -36,6 +36,11 @@
 - A tab bar whose `tabPress` was prevented (its `selectedIndex` did not change) moves the droplet
   back.
 
+- `AndroidGlassContainer`, like iOS's `GlassEffectContainer`: the glass views inside it are drawn
+  as one glass and melt together closer than `spacing` (a smooth union of their shapes in one
+  shader, each refracting around its own centre). Members keep their content and presses; moving
+  or swelling members reshape the glass every frame. Up to 8 per container.
+
 ### Changed
 
 - **Visible:** rounded glass now has continuous corners by default. Pass

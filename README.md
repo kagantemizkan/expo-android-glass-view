@@ -14,6 +14,7 @@ On older devices, the glass draws the content you mark with `GlassBackdropSource
 ```tsx
 import {
   AndroidGlassView,
+  AndroidGlassContainer,
   AndroidGlassTabs,
   AndroidGlassSegmentedControl,
   AndroidGlassToggle,
@@ -176,6 +177,38 @@ Each corner is at most half the shorter side. A corner close to that (a capsule)
 the longer curve and eases back to a circle, as on iOS, so `cornerRadius={999}` is still a capsule.
 Below Android 11 the clip and shadow are a plain rounded rectangle; the glass itself needs
 Android 13. On iOS and web the fallback view uses `borderRadius` (and `borderCurve` on iOS).
+
+## `AndroidGlassContainer`
+
+iOS's `GlassEffectContainer`: the glass views inside it are drawn as one glass, and where two come
+closer than `spacing` they melt together like liquid. Move them apart (with an animation, a drag,
+a press that swells an `interactive` glass) and they pull apart again.
+
+```tsx
+<AndroidGlassContainer backdropSource="screen" spacing={16} style={{ flexDirection: 'row', gap: 8 }}>
+  <AndroidGlassView cornerRadius={999} interactive onPress={undo} style={{ width: 48, height: 48 }}>
+    <Ionicons name="arrow-undo" size={22} />
+  </AndroidGlassView>
+  <AndroidGlassView cornerRadius={999} interactive onPress={redo} style={{ width: 48, height: 48 }}>
+    <Ionicons name="arrow-redo" size={22} />
+  </AndroidGlassView>
+</AndroidGlassContainer>
+```
+
+The look is the container's: it takes `glassEffectStyle`, `blurRadius`, `tintColor`, `theme`
+(glass views inside without a `theme` of their own follow it) and `backdropSource`. The glass views
+inside give their shapes and keep their content and presses; their own look props are not used.
+
+| Prop      | Type     | Default | Description                                          |
+| --------- | -------- | ------- | ---------------------------------------------------- |
+| `spacing` | `number` | `0`     | dp: glass views closer than this melt together.      |
+
+- Up to 8 glass views per container; each uses its largest corner on all four.
+- Only `AndroidGlassView`s join (at any depth inside); tab bars, segmented controls, toggles and
+  sliders draw their own glass. Containers don't nest.
+- The merged glass casts no shadow.
+- Where there is no backdrop (see _Platforms_), each glass view shows its own fallback.
+- On iOS and web it is a plain view.
 
 ## `AndroidGlassTabs`
 

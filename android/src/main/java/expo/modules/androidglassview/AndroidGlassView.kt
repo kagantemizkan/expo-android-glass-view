@@ -126,7 +126,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   }
 
   /** The glass's height in dp (0 before layout): iOS frosts taller glass more. */
-  private val heightDp: Float
+  protected open val heightDp: Float
     get() = glassHeight / density
 
   /** The blur in effect: the prop, else the style's (lab effects: none unless given). */
@@ -134,7 +134,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     get() = blurRadius ?: if (labEffect == null) glassEffectStyle.blurFor(heightDp) else 0f
 
   /** The effect the props ask for: the lab's override, or liquid glass / blur / none. */
-  val effect: String
+  open val effect: String
     get() = labEffect ?: when {
       refraction && effectiveBlur > 0f -> "liquid-blur"
       refraction -> "liquid"
@@ -364,11 +364,12 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   /** Applies all props at once; called after every prop update and on resize. */
   fun commit() {
     updateShape()
+    memberOf?.memberChanged()
     retargetAppearance()
     updateSampling()
     updateSurface()
     // iOS draws a soft shadow under regular and prominent glass.
-    elevation = if (labEffect == null && glassEffectStyle != GlassEffectStyle.CLEAR) 6f * density else 0f
+    elevation = if (castsShadow()) 6f * density else 0f
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       outlineAmbientShadowColor = 0x33000000
       outlineSpotShadowColor = 0x33000000
@@ -426,6 +427,8 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
    */
   private fun updateSurface() {
     val surface = when {
+      mode == BackdropMode.MEMBER -> 0
+      mode == BackdropMode.FLAT && !drawsFallback -> 0
       mode == BackdropMode.FLAT && effect != "none" -> fallbackColor ?: if (labEffect == null && glassEffectStyle == GlassEffectStyle.PROMINENT) {
         // No backdrop to show through: the solid colour, like a filled button.
         (tintColor ?: effectiveTheme.accent).withAlpha(255)
@@ -447,12 +450,68 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     }
   }
 
+  /** A soft shadow under regular and prominent glass (not in a container: its shape is not this view's). */
+  protected open fun castsShadow(): Boolean =
+    labEffect == null && glassEffectStyle != GlassEffectStyle.CLEAR && mode != BackdropMode.MEMBER
+
+  /** Where there is no backdrop, the fallback colour fills the view (not a container's box). */
+  protected open val drawsFallback: Boolean get() = true
+
+  /** Redraws the glass after its geometry changed (the container's members moved). */
+  protected fun redrawGlass() {
+    try {
+      if (width > 0 && height > 0) applyBackdrop()
+    } catch (t: Throwable) {
+      Log.w(TAG, "glass redraw failed", t)
+    }
+    invalidate()
+  }
+
+  // --- In a container (AndroidGlassContainer) ---
+
+  /** The container this glass is a shape of; null: it draws itself. */
+  internal var memberOf: AndroidGlassContainer? = null
+    private set
+
+  /** Joins the nearest container above, if any. Only plain glass views join (not the controls). */
+  private fun joinContainer() {
+    if (this::class != AndroidGlassView::class) return
+    var p = parent
+    while (p is View) {
+      if (p is AndroidGlassContainer) {
+        memberOf = p
+        p.addMember(this)
+        commit()
+        return
+      }
+      p = p.parent
+    }
+  }
+
+  private fun leaveContainer() {
+    memberOf?.removeMember(this)
+    memberOf = null
+  }
+
+  /** This glass's corner for the container's shader: the largest corner's extent and exponent. */
+  internal fun memberCorner(): Pair<Float, Float> {
+    var best = 0
+    for (i in 1 until 4) if (shape.extent[i] > shape.extent[best]) best = i
+    return shape.extent[best] to shape.power[best]
+  }
+
+  internal val memberHighlight: Float get() = highlightProgress
+  internal val memberHighlightX: Float get() = highlightX
+  internal val memberHighlightY: Float get() = highlightY
+
   /** Whether the view clips to the glass's shape (the tab bar doesn't: its droplet swells past it). */
   protected open fun clipsToShape(): Boolean = clip && (!shape.isRect || margin > 0f)
 
   /** How this glass gets its backdrop right now. */
   internal val mode: BackdropMode
     get() = when {
+      // In a container that has a backdrop; without one, each glass shows its own fallback.
+      memberOf?.drawsGlass == true -> BackdropMode.MEMBER
       BackdropApi.isSupported -> BackdropMode.PLATFORM
       // The capture path needs API 33: on Android 12 the source's capture reaches the glass
       // empty (seen on an API 31 emulator), so the glass would only repeat what is behind it.
@@ -470,6 +529,13 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
         invalidate()
       }
       BackdropMode.FLAT -> {
+        captureEffect = null
+        captureBlur = null
+        captureReady = false
+      }
+      BackdropMode.MEMBER -> {
+        // The container draws this glass (as one of its shapes); only the content stays here.
+        if (BackdropApi.isSupported) BackdropApi.set(this, null)
         captureEffect = null
         captureBlur = null
         captureReady = false
@@ -621,6 +687,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
     sourceBackdrop.attach()
+    joinContainer()
     updateSampling()
   }
 
@@ -686,6 +753,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   override fun onDetachedFromWindow() {
     press.stop()
     appearanceLoop.stop()
+    leaveContainer()
     sourceBackdrop.detach()
     if (drawListenerAdded) {
       viewTreeObserver.removeOnDrawListener(drawListener)
@@ -718,7 +786,12 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     canvas.drawPath(shapePath, strokePaint)
   }
 
-  private fun params(origin: Float = 0f) = EffectParams(
+  /** A subclass's changes to the effect (the container adds its members' shapes). */
+  internal open fun decorate(params: EffectParams): EffectParams = params
+
+  private fun params(origin: Float = 0f) = decorate(paramsOf(origin))
+
+  private fun paramsOf(origin: Float) = EffectParams(
     // RuntimeShader needs API 33: on 31–32 the liquid glass becomes a plain blur.
     name = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && effect.startsWith("liquid")) "blur" else effect,
     origin = origin,
@@ -951,5 +1024,5 @@ class LargeLook(
 )
 
 /** How a glass gets what is behind it. */
-internal enum class BackdropMode { PLATFORM, CAPTURE, FLAT
+internal enum class BackdropMode { PLATFORM, CAPTURE, FLAT, MEMBER
 }

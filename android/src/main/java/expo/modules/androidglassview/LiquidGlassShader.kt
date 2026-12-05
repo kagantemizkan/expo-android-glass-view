@@ -79,15 +79,16 @@ internal object LiquidGlassShader {
     // Not upstream: the horizontal bend's band as a fraction of lensRefraction (1 = the same).
     // A wide band bends the rounded ends into a swirl; iOS keeps them straight.
     "lensXRatio" to 1f,
+    // Not upstream: transparent outside the glass (the merged glass of a container).
+    "masked" to 0f,
+    // The merged glass's shape count and spacing (px); its container always sets them.
+    "shapeCount" to 0f,
+    "spacing" to 0f,
   )
 
-  const val SOURCE = """
+  private const val HEAD = """
     uniform shader content;
     uniform float2 size;
-    // Per corner (tl, tr, br, bl): px from each edge to the corner's centre, and the superellipse
-    // exponent (2 = a circular corner). See GlassShape.
-    uniform float4 cornerExtent;
-    uniform float4 cornerPower;
     // The glass's top-left inside the node the effect runs on: 0 on the platform path, the
     // sampling margin on the capture path.
     uniform float2 origin;
@@ -117,6 +118,9 @@ internal object LiquidGlassShader {
     uniform float lift;
     uniform float lensCurve;
     uniform float lensXRatio;
+    // 1: transparent outside the glass, the glass premultiplied (drawn over the backdrop instead of
+    // passing it through), for the merged glass whose effect covers more than its shapes.
+    uniform float masked;
 
     // Pressable glass: 0..1 press progress and the finger position in view pixels.
     uniform float press;
@@ -132,20 +136,10 @@ internal object LiquidGlassShader {
       return content.eval(position * size.y + size * 0.5 + origin);
     }
 
-    // The rounded box's signed distance, with the corner of the quadrant [pt] is in. A corner is
-    // the superellipse |u|^n + |v|^n = e^n; its value is divided by the length of its gradient so
-    // it stays a distance (the rim ring and lens band keep their width around the corner).
-    float roundedBoxDistance(float2 pt, float2 halfSize) {
-      float4 extents = cornerExtent / size.y;
-      float e;
-      float n;
-      if (pt.x < 0.0) {
-        e = pt.y < 0.0 ? extents.x : extents.w;
-        n = pt.y < 0.0 ? cornerPower.x : cornerPower.w;
-      } else {
-        e = pt.y < 0.0 ? extents.y : extents.z;
-        n = pt.y < 0.0 ? cornerPower.y : cornerPower.z;
-      }
+    // A superellipse corner box around (0, 0): |u|^n + |v|^n = e^n at the corners, divided by the
+    // length of its gradient so it stays a distance (the rim ring and lens band keep their width
+    // around the corner).
+    float cornerBox(float2 pt, float2 halfSize, float e, float n) {
       float2 q = abs(pt) - halfSize + e;
       // Along the straight edges, inside, and at circular or square corners: the plain rounded box.
       if (q.x <= 0.0 || q.y <= 0.0 || e <= 0.0 || n == 2.0) {
@@ -159,11 +153,87 @@ internal object LiquidGlassShader {
       return (f - e) / length(g);
     }
 
-    float glassEdgeDistance(float2 position) {
-      return roundedBoxDistance(position, size * 0.5 / size.y);
+"""
+
+  private const val SINGLE_SHAPE = """
+    // One rounded box filling the view, with its own corner per quadrant (tl, tr, br, bl): px
+    // from each edge to the corner's centre, and the superellipse exponent (2 = circular). See
+    // GlassShape.
+    uniform float4 cornerExtent;
+    uniform float4 cornerPower;
+
+    // The glass's signed distance at [position], and its frame: the centre the lens bends around
+    // (xy) and its half height (z), in glass space.
+    float glassField(float2 position, out float3 frame) {
+      frame = float3(0.0, 0.0, 0.5);
+      float4 extents = cornerExtent / size.y;
+      float e;
+      float n;
+      if (position.x < 0.0) {
+        e = position.y < 0.0 ? extents.x : extents.w;
+        n = position.y < 0.0 ? cornerPower.x : cornerPower.w;
+      } else {
+        e = position.y < 0.0 ? extents.y : extents.z;
+        n = position.y < 0.0 ? cornerPower.y : cornerPower.z;
+      }
+      return cornerBox(position, size * 0.5 / size.y, e, n);
     }
 
-    float coverage(float edgeDistance, float sharpness) {
+    float glassEdgeDistance(float2 position) {
+      float3 frame;
+      return glassField(position, frame);
+    }
+
+"""
+
+  private const val MERGED_SHAPE = """
+    // Up to MAX_SHAPES rounded boxes in the view, joined by a smooth union (iOS's
+    // GlassEffectContainer): px centre x, centre y, half width, half height; corner extent (px)
+    // and exponent (one corner for all four of a shape).
+    uniform float4 shapeRects[8];
+    uniform float4 shapeCorners[8];
+    uniform float shapeCount;
+    // px: shapes closer than this melt together.
+    uniform float spacing;
+
+    // The union's signed distance at [position] and the frame of the shape(s) there: the lens
+    // bends around the nearest shape's centre, blending between shapes where they melt together.
+    float glassField(float2 position, out float3 frame) {
+      float d = 1.0e5;
+      float3 f = float3(0.0, 0.0, 0.5);
+      // iq's smooth union bridges a gap up to about k / 2: k = 2 × spacing.
+      float k = 2.0 * spacing / size.y;
+      for (int i = 0; i < 8; i++) {
+        if (float(i) >= shapeCount) break;
+        float4 r = shapeRects[i];
+        float2 c = (r.xy - size * 0.5) / size.y;
+        float2 halfSize = r.zw / size.y;
+        float di = cornerBox(position - c, halfSize, shapeCorners[i].x / size.y, shapeCorners[i].y);
+        float3 fi = float3(c, halfSize.y);
+        if (i == 0) {
+          d = di;
+          f = fi;
+        } else if (k > 0.0) {
+          float h = clamp(0.5 + 0.5 * (di - d) / k, 0.0, 1.0);
+          d = mix(di, d, h) - k * h * (1.0 - h);
+          f = mix(fi, f, h);
+        } else if (di < d) {
+          d = di;
+          f = fi;
+        }
+      }
+      frame = f;
+      return d;
+    }
+
+    float glassEdgeDistance(float2 position) {
+      float3 frame;
+      return glassField(position, frame);
+    }
+
+"""
+
+  private const val BODY = """    float coverage(float edgeDistance, float sharpness) {
       return clamp(-edgeDistance / sharp * sharpness, 0.0, 1.0);
     }
 
@@ -205,14 +275,20 @@ internal object LiquidGlassShader {
       return float2(sin(bend.x), sin(bend.y) * (1.0 + lensMirror) - lensMirror);
     }
 
-    half4 refractPage(float2 position, float2 bend, float spread) {
+    // [rel]: the position relative to the lens centre [center] (both in glass space).
+    half4 refractPage(float2 rel, float2 center, float2 bend, float spread) {
       float RED_BEND = 1.0 - 0.02 * bendSplit;
       float BLUE_BEND = 1.0 + 0.02 * bendSplit;
-      float2 bentLookup = position * lensScale(bend);
+      float2 bentLookup = rel * lensScale(bend);
       float2 channelOffset = bentLookup * spread;
-      float2 redLookup = (position - channelOffset) * lensScale(bend * RED_BEND);
-      float2 blueLookup = (position + channelOffset) * lensScale(bend * BLUE_BEND);
-      return half4(samplePage(redLookup).r, samplePage(bentLookup).g, samplePage(blueLookup).b, 1.0);
+      float2 redLookup = (rel - channelOffset) * lensScale(bend * RED_BEND);
+      float2 blueLookup = (rel + channelOffset) * lensScale(bend * BLUE_BEND);
+      return half4(
+        samplePage(center + redLookup).r,
+        samplePage(center + bentLookup).g,
+        samplePage(center + blueLookup).b,
+        1.0
+      );
     }
 
     float edgeRing(float edgeDistance) {
@@ -232,10 +308,13 @@ internal object LiquidGlassShader {
 
     half4 main(float2 coord) {
       float2 position = (coord - origin - size * 0.5) / size.y;
-      float edgeDistance = glassEdgeDistance(position);
+      float3 frame;
+      float edgeDistance = glassField(position, frame);
+      float2 center = frame.xy;
+      float2 rel = position - center;
       float glassCoverage = coverage(edgeDistance, maskSharpness);
       if (glassCoverage <= 0.0) {
-        return content.eval(coord);
+        return masked > 0.5 ? half4(0.0) : content.eval(coord);
       }
 
       // Deep inside the glass the lens is flat (full bend), the surface faces the viewer (the
@@ -245,7 +324,7 @@ internal object LiquidGlassShader {
       float2 innerScale = lensScale(float2(1.57));
       float ringBand = ringWidth > 0.0 ? ringWidth : sharp / ringSharpness;
       if (edgeDistance < -max(lensRefraction, ringBand) && glassCoverage >= 1.0 && opacity >= 1.0) {
-        float3 inner = float3(samplePage(position * innerScale).rgb);
+        float3 inner = float3(samplePage(center + rel * innerScale).rgb);
         float innerLuma = dot(inner, float3(0.2126, 0.7152, 0.0722));
         inner = clamp(mix(float3(innerLuma), inner, saturation), 0.0, 1.0);
         float3 innerSurface = mix(min(inner * gain, float3(1.0)), float3(tintR, tintG, tintB), tintA);
@@ -265,9 +344,9 @@ internal object LiquidGlassShader {
       float2 bend = lensXRatio == 1.0
           ? float2(lensBend(edgeDistance))
           : float2(lensBendX(edgeDistance), lensBend(edgeDistance));
-      half4 refracted = refractPage(position, bend, colourSpread(facingViewer));
+      half4 refracted = refractPage(rel, center, bend, colourSpread(facingViewer));
 
-      float ring = edgeRing(edgeDistance) * (1.0 - ringFalloff * clamp(position.y + 0.5, 0.0, 1.0));
+      float ring = edgeRing(edgeDistance) * (1.0 - ringFalloff * clamp(rel.y / (2.0 * frame.z) + 0.5, 0.0, 1.0));
       float edgeLight = ring * ringStrength * (1.0 + fresnel * edgeHighlight);
       float shine = specular(normal) * ring * SPECULAR_ON_RING;
       float rim = pow(1.0 - facingViewer, RIM_POWER) * glassCoverage * rimStrength;
@@ -287,7 +366,17 @@ internal object LiquidGlassShader {
       half4 glass = half4(half3(lit * (1.0 + fresnel * fresnelAmount)), 1.0);
 
       float glassOpacity = smoothstep(0.0, 1.0, glassCoverage) * opacity;
+      if (masked > 0.5) return glass * half(glassOpacity);
       return mix(content.eval(coord), glass, half(glassOpacity));
     }
-  """
+"""
+
+  /** The glass: one rounded box filling the view. */
+  const val SOURCE = HEAD + SINGLE_SHAPE + BODY
+
+  /** The merged glass of a container: up to [MAX_SHAPES] boxes joined by a smooth union. */
+  const val MERGED_SOURCE = HEAD + MERGED_SHAPE + BODY
+
+  /** The merged shader's array size. */
+  const val MAX_SHAPES = 8
 }
