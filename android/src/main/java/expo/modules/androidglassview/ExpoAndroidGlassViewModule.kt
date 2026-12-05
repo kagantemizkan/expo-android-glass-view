@@ -23,20 +23,42 @@ class ExpoAndroidGlassViewModule : Module() {
 
     View(AndroidGlassView::class) {
       Name("AndroidGlassView")
-      Events("onBackdropStatus", "onPress")
+      Events("onBackdropStatus", "onPress", "onAppearanceChange")
       glassProps<AndroidGlassView>()
       Prop("interactive") { view: AndroidGlassView, value: Boolean? -> view.interactive = value ?: false }
+      Prop("pressHighlight") { view: AndroidGlassView, value: Float? -> view.pressHighlight = (value ?: 1f).coerceIn(0f, 1f) }
       OnViewDidUpdateProps { view: AndroidGlassView -> view.commit() }
     }
 
     View(AndroidGlassTabs::class) {
       Name("AndroidGlassTabs")
-      Events("onBackdropStatus", "onTabSelected")
+      Events("onBackdropStatus", "onTabSelected", "onAppearanceChange", "onMinimizedPress")
       glassProps<AndroidGlassTabs>()
+      Prop("minimized") { view: AndroidGlassTabs, value: Boolean? -> view.minimized = value ?: false }
+      Prop("selectionRevision") { view: AndroidGlassTabs, _: Int? -> view.resyncSelection() }
       Prop("tabsCount") { view: AndroidGlassTabs, value: Int? -> view.tabsCount = value ?: 0 }
+      Prop("badges") { view: AndroidGlassTabs, value: List<String?>? -> view.badges = value ?: emptyList() }
       Prop("selectedIndex") { view: AndroidGlassTabs, value: Int? -> view.setSelectedIndex(value ?: 0) }
       Prop("accentColor") { view: AndroidGlassTabs, value: Int? -> view.accentColor = value }
       OnViewDidUpdateProps { view: AndroidGlassTabs -> view.commit() }
+    }
+
+    View(AndroidGlassSegmentedControl::class) {
+      Name("AndroidGlassSegmentedControl")
+      Events("onBackdropStatus", "onTabSelected", "onAppearanceChange")
+      glassProps<AndroidGlassSegmentedControl>()
+      Prop("tabsCount") { view: AndroidGlassSegmentedControl, value: Int? -> view.tabsCount = value ?: 0 }
+      Prop("selectedIndex") { view: AndroidGlassSegmentedControl, value: Int? -> view.setSelectedIndex(value ?: 0) }
+      Prop("accentColor") { view: AndroidGlassSegmentedControl, value: Int? -> view.accentColor = value }
+      OnViewDidUpdateProps { view: AndroidGlassSegmentedControl -> view.commit() }
+    }
+
+    View(AndroidGlassContainer::class) {
+      Name("AndroidGlassContainer")
+      Events("onBackdropStatus", "onAppearanceChange")
+      glassProps<AndroidGlassContainer>()
+      Prop("spacing") { view: AndroidGlassContainer, value: Float? -> view.spacing = value ?: 0f }
+      OnViewDidUpdateProps { view: AndroidGlassContainer -> view.commit() }
     }
 
     View(GlassBackdropSource::class) {
@@ -75,12 +97,15 @@ class ExpoAndroidGlassViewModule : Module() {
 private inline fun <reified T : AndroidGlassView> ViewDefinitionBuilder<T>.glassProps() {
   // Public.
   Prop("cornerRadius") { view: T, value: Float? -> view.cornerRadius = value ?: 0f }
+  Prop("cornerRadii") { view: T, value: List<Float>? -> view.cornerRadii = value }
+  Prop("cornerCurve") { view: T, value: String? -> view.cornerCurve = CornerCurve.of(value) }
   Prop("blurRadius") { view: T, value: Float? -> view.blurRadius = value }
   Prop("glassEffectStyle") { view: T, value: String? -> view.glassEffectStyle = GlassEffectStyle.of(value) }
   Prop("refraction") { view: T, value: Boolean? -> view.refraction = value ?: true }
   Prop("tintColor") { view: T, value: Int? -> view.tintColor = value }
   Prop("fallbackColor") { view: T, value: Int? -> view.fallbackColor = value }
   Prop("theme") { view: T, value: String? -> view.theme = GlassTheme.of(value) }
+  Prop("adaptive") { view: T, value: Boolean? -> view.adaptive = value ?: false }
   Prop("backdropSource") { view: T, value: String? -> view.backdropSource = value }
   // Lab only (the example's backdrop lab).
   Prop("effect") { view: T, value: String? -> view.labEffect = value }

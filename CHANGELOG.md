@@ -1,5 +1,67 @@
 # Changelog
 
+## 2.1.0 — 2026-12-05
+
+### Added
+
+- Continuous corners, like iOS: `cornerCurve` (`"continuous"`, the default, or `"circular"`). The
+  glass shader, the clip, the shadow and the fallback surface follow the same curve, fitted to
+  Apple's to within 0.7% of the radius. A corner close to half the short side eases back to a
+  circle, so capsules stay capsules.
+- Per-corner radii: `cornerRadius` also takes `{ topLeft, topRight, bottomRight, bottomLeft }`.
+- `glassEffectStyle="prominent"`, like iOS's `.glassProminent`: the glass filled with `tintColor`
+  (the theme's accent by default) at 85%, with the regular lens, a brighter rim and a shadow.
+  Without a backdrop it is a solid fill of the colour.
+
+- `theme="auto"`: like iOS, the glass takes the dark look over dark content and the light one
+  over light content, measured from its `backdropSource` off screen (at most four times a second
+  while something draws) and blended over about a third of a second. Two thresholds keep it from
+  flickering. Tab bars follow it with their droplet and accent.
+- `theme="system"`: follows the app's colour scheme.
+- `onAppearanceChange` and `useGlassAppearance()`, so content on the glass can switch between
+  dark and light text.
+
+- `AndroidGlassSegmentedControl`: iOS 26's segmented control on the tab bar's mechanics: a glass
+  track, an opaque thumb with a soft shadow that turns into a glass lens while pressed, tap / drag /
+  scrub. Segments from `values` or as children.
+
+- Minimized tab bar, like iOS 26: `AndroidGlassTabs`'s `minimized` shrinks the glass to a circle
+  at the leading edge with the selected tab, without a new layout; `onMinimizedPress` fires on a
+  tap. `useGlassTabBarScrollHandler`, `useGlassTabBarMinimized` and `setGlassTabBarMinimized`
+  minimize it while a list scrolls down; `useGlassTabState()` lets tabs hide their labels.
+- An accessory circle beside the tab bar (`accessory`, `onAccessoryPress`), like iOS's search tab.
+- `GlassTabBar`: a ready tab bar for React Navigation's bottom tabs and expo-router's `Tabs`
+  (`tabBar` prop), reading the standard route options, with `GlassTabBarScreen` for the
+  navigator's `screenLayout`.
+- A tab bar whose `tabPress` was prevented (its `selectedIndex` did not change) moves the droplet
+  back.
+
+- `AndroidGlassContainer`, like iOS's `GlassEffectContainer`: the glass views inside it are drawn
+  as one glass in one shader. As on iOS, two of them join when the gap between them is under half
+  of `spacing` (an X at that gap, a widening neck below it), with a smooth minimum of their shapes
+  fitted to iOS 26 screenshots at several spacings, gaps and sizes; the merged glass casts iOS's
+  soft shadow. Members keep their content and presses; moving or swelling members reshape the
+  glass every frame. Up to 8 per container.
+
+- `badges` on `AndroidGlassTabs`: a red badge per tab, drawn natively after the selection so it
+  stays red on the selected tab (it used to turn into an accent-coloured dot). `GlassTabBar` passes
+  `tabBarBadge` through it.
+- `pressHighlight` on `AndroidGlassView` (Android): how strongly a press lights up the glass.
+
+### Changed
+
+- Glass alerts follow iOS 26 more closely: the card itself is the interactive glass (it swells and
+  stretches towards the finger on a button), buttons light up while held, only `isPreferred` is
+  filled, a title without a message is not bold, button labels are medium weight, and the host's
+  default `theme` is `"auto"`.
+- An `interactive` glass follows touches its children handle too.
+- The glass rim is a fixed ~0.75dp hairline on every size (it was 1.6% of the height, a thick white
+  line on a tall card).
+- **Visible:** rounded glass now has continuous corners by default. Pass
+  `cornerCurve="circular"` for the 2.0 look.
+- A change of `theme` (including `system` following the colour scheme) now blends between the
+  looks instead of switching in one frame.
+
 ## 2.0.1 — 2026-12-01
 
 ### Documentation
@@ -80,7 +142,7 @@ AGSL liquid glass shader, tuned to match iOS 26 Liquid Glass.
 ### Fixed
 
 - **1.0.1 crashed on Android when a menu opened or closed** (`UnsupportedOperationException:
-  Only CornerBasedShape is supported in lens effects`): it handed the menu's drop-shaped
+Only CornerBasedShape is supported in lens effects`): it handed the menu's drop-shaped
   silhouette to the glass lens, which only accepts rounded rectangles. The glass is drawn
   exactly as in 1.0.0 again. The drop shadow is now a separate layer behind it, with the
   same position, size, scale and fade, so it stays visible without touching the glass.

@@ -9,10 +9,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { LabCase } from './cases';
 import CompareGlass from './CompareGlass';
 import LabGlassView, { type BackdropStatus } from './LabGlassView';
 import Scene from './Scene';
+import type { LabCase } from './cases';
 
 const TABS = [
   { label: 'Home', icon: 'home' as const },
