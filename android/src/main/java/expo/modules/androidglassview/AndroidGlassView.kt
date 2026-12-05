@@ -116,7 +116,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
    * about the same width at every size).
    */
   private fun styleUniforms(): Map<String, Float> {
-    val tint = tintColor ?: glassEffectStyle.tint(theme, heightDp)
+    val tint = glassEffectStyle.surface(tintColor, theme, heightDp)
     val band = if (height > 0) {
       mapOf("lensRefraction" to (glassEffectStyle.lensBand * density / height).coerceIn(0.02f, 0.5f))
     } else {
@@ -195,15 +195,20 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     // The tint is part of the glass shader; as a background it only stands in where there is no
     // shader (effect "none") and in the lab's effects.
     val surface = when {
-      mode == BackdropMode.FLAT && effect != "none" -> fallbackColor ?: theme.fallback
+      mode == BackdropMode.FLAT && effect != "none" -> fallbackColor ?: if (labEffect == null && glassEffectStyle == GlassEffectStyle.PROMINENT) {
+        // No backdrop to show through: the solid colour, like a filled button.
+        (tintColor ?: theme.accent).withAlpha(255)
+      } else {
+        theme.fallback
+      }
       labEffect != null || effect == "none" -> tintColor ?: 0
       else -> 0
     }
     // Rounded like the glass: a view that does not clip to its outline (the tab bar, whose
     // droplet swells past it) would otherwise show a square surface.
     background = if (surface == 0) null else GlassShapeDrawable(surface) { shapePath }
-    // iOS draws a soft shadow under regular glass.
-    elevation = if (labEffect == null && glassEffectStyle == GlassEffectStyle.REGULAR) 6f * density else 0f
+    // iOS draws a soft shadow under regular and prominent glass.
+    elevation = if (labEffect == null && glassEffectStyle != GlassEffectStyle.CLEAR) 6f * density else 0f
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       outlineAmbientShadowColor = 0x33000000
       outlineSpotShadowColor = 0x33000000
@@ -288,7 +293,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
    */
   private fun buildCaptureEffects() {
     val shaderRuns = effect.startsWith("liquid") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    plainTint = if (labEffect == null && !shaderRuns) tintColor ?: glassEffectStyle.tint(theme, heightDp) else 0
+    plainTint = if (labEffect == null && !shaderRuns) glassEffectStyle.surface(tintColor, theme, heightDp) else 0
     val chain = effect == "liquid-blur" || effect == "blur"
     val radius = effectiveBlur * density
     // HWUI turns a blur radius r into sigma 0.57735 r + 0.5.
@@ -637,6 +642,21 @@ enum class GlassEffectStyle(
       "rimStrength" to 0.05f, "fresnelAmount" to 0.2f, "gain" to 1.03f, "lift" to 0.076f,
       "maskSharpness" to 100f, "ringWidth" to 0.016f, "ringStrength" to 0.14f,
     ),
+  ),
+  PROMINENT(
+    // iOS `.glassProminent`: the glass filled with the tint colour (the accent by default),
+    // the backdrop showing faintly through it, with the regular lens and a brighter rim so the
+    // edge still reads against the colour. White content goes on top.
+    blur = 5.2f,
+    lensBand = 18f,
+    lightTint = GlassTheme.LIGHT.accent.withAlpha(PROMINENT_FILL),
+    darkTint = GlassTheme.DARK.accent.withAlpha(PROMINENT_FILL),
+    uniforms = mapOf(
+      "lensMirror" to 1f, "lensCurve" to 0.5f, "lensXRatio" to 0.5f,
+      "dispersion" to 0.0005f, "bendSplit" to 0.15f, "edgeHighlight" to 1.5f,
+      "rimStrength" to 0.06f, "fresnelAmount" to 0.15f, "saturation" to 1.2f,
+      "maskSharpness" to 100f, "ringWidth" to 0.016f, "ringStrength" to 0.22f,
+    ),
   );
 
   /** 0 for short glass, 1 for tall: iOS switches between ~61pt and ~90pt. */
@@ -673,8 +693,19 @@ enum class GlassEffectStyle(
     return small + target.mapValues { (k, v) -> (small[k] ?: LiquidGlassShader.DEFAULTS[k] ?: v).let { it + (v - it) * t } }
   }
 
+  /** The surface colour for [tintColor] (null: the style's): prominent glass fills with it. */
+  fun surface(tintColor: Int?, theme: GlassTheme, heightDp: Float): Int = when {
+    tintColor == null -> tint(theme, heightDp)
+    this == PROMINENT -> tintColor.withAlpha((Color.alpha(tintColor) * PROMINENT_FILL / 255f).roundToInt())
+    else -> tintColor
+  }
+
   companion object {
-    fun of(name: String?) = if (name == "clear") CLEAR else REGULAR
+    fun of(name: String?) = when (name) {
+      "clear" -> CLEAR
+      "prominent" -> PROMINENT
+      else -> REGULAR
+    }
 
     private const val LARGE_FROM = 64f
     private const val LARGE_TO = 88f
@@ -685,6 +716,11 @@ enum class GlassEffectStyle(
     }
   }
 }
+
+/** How much of the prominent glass the tint covers (of 255; the backdrop shows through the rest). */
+private const val PROMINENT_FILL = 0xD9
+
+private fun Int.withAlpha(alpha: Int): Int = (alpha.coerceIn(0, 255) shl 24) or (this and 0xFFFFFF)
 
 /** A style's look on tall glass (see [GlassEffectStyle]). */
 class LargeLook(

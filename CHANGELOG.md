@@ -9,6 +9,9 @@
   Apple's to within 0.7% of the radius. A corner close to half the short side eases back to a
   circle, so capsules stay capsules.
 - Per-corner radii: `cornerRadius` also takes `{ topLeft, topRight, bottomRight, bottomLeft }`.
+- `glassEffectStyle="prominent"`, like iOS's `.glassProminent`: the glass filled with `tintColor`
+  (the theme's accent by default) at 85%, with the regular lens, a brighter rim and a shadow.
+  Without a backdrop it is a solid fill of the colour.
 
 ### Changed
 

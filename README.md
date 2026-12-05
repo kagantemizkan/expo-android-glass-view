@@ -94,7 +94,7 @@ Accepts every `View` prop plus:
 | `backdropSource`   | `string`               | —                  | Name of the `GlassBackdropSource` behind the glass. Needed below SDK 37.2, ignored on newer devices.  |
 | `cornerRadius`     | `number \| CornerRadii` | `0`              | Corner radius in dp, or one per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`). Use a large value (e.g. `999`) for a capsule. |
 | `cornerCurve`      | `"continuous" \| "circular"` | `"continuous"` | iOS's smooth corners, or circular arcs (see _Corners_).                                             |
-| `glassEffectStyle` | `"regular" \| "clear"` | `"regular"`        | `regular` is frosted with a surface tint; `clear` is lightly blurred and keeps the backdrop visible.   |
+| `glassEffectStyle` | `"regular" \| "clear" \| "prominent"` | `"regular"` | `regular` is frosted with a surface tint; `clear` is lightly blurred and keeps the backdrop visible; `prominent` is filled with `tintColor` (see below). |
 | `theme`            | `"light" \| "dark"`    | `"light"`          | Tint and fallback colours. Independent of the system theme.                                           |
 | `blurRadius`       | `number`               | from the style     | Blur in dp. Regular uses 5.2 on small glass and more on tall glass, like iOS; clear uses 2.5.        |
 | `refraction`       | `boolean`              | `true`             | The lens at the rim. `false` leaves blur and tint.                                                     |
@@ -104,6 +104,28 @@ Accepts every `View` prop plus:
 | `onPress`          | `() => void`           | —                  | Fired when a press on an `interactive` glass ends inside it.                                           |
 
 Don't set `backgroundColor` on a glass view: it paints over the glass. Use `tintColor`.
+
+### Prominent glass
+
+iOS's `.glassProminent`, for the main action on a screen: the glass filled with `tintColor` (the
+theme's accent blue by default), the backdrop faint behind it, with the same lens, rim and press as
+the other styles. Put white content on it.
+
+```tsx
+<AndroidGlassView
+  backdropSource="screen"
+  glassEffectStyle="prominent"
+  tintColor="#FF3B30"
+  interactive
+  onPress={save}
+  cornerRadius={999}
+  style={{ paddingHorizontal: 24, paddingVertical: 14 }}>
+  <Text style={{ color: '#fff' }}>Save</Text>
+</AndroidGlassView>
+```
+
+The tint covers 85% of the backdrop at full alpha. Where there is no backdrop (see _Platforms_),
+it is a solid fill of the colour.
 
 ### Corners
 

@@ -89,32 +89,6 @@ export default function Showcase() {
           </AndroidGlassView>
         </View>
 
-        <View style={styles.row} pointerEvents="none">
-          <AndroidGlassView
-            backdropSource="showcase"
-            theme={theme}
-            cornerRadius={28}
-            style={styles.cornerCard}>
-            <Text style={[styles.cardText, { color: ink }]}>continuous</Text>
-            <Text style={[styles.cardSub, { color: subInk }]}>default</Text>
-          </AndroidGlassView>
-          <AndroidGlassView
-            backdropSource="showcase"
-            theme={theme}
-            cornerRadius={28}
-            cornerCurve="circular"
-            style={styles.cornerCard}>
-            <Text style={[styles.cardText, { color: ink }]}>circular</Text>
-          </AndroidGlassView>
-          <AndroidGlassView
-            backdropSource="showcase"
-            theme={theme}
-            cornerRadius={{ topLeft: 28, bottomRight: 28 }}
-            style={styles.cornerCard}>
-            <Text style={[styles.cardText, { color: ink }]}>per corner</Text>
-          </AndroidGlassView>
-        </View>
-
         <AndroidGlassView
           backdropSource="showcase"
           theme={theme}
@@ -193,7 +167,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  cornerCard: { flex: 1, height: 88, alignItems: 'center', justifyContent: 'center', gap: 2 },
   cardText: { fontSize: 15, fontWeight: '700', color: '#111' },
   cardSub: { fontSize: 12, fontWeight: '600', color: '#333' },
   button: { height: 56, alignItems: 'center', justifyContent: 'center' },

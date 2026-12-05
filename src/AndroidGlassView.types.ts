@@ -8,8 +8,11 @@ export type GlassTheme = 'light' | 'dark';
  * Glass presets matching iOS 26 Liquid Glass (and expo-glass-effect's `glassEffectStyle`):
  * - `regular`: frosted, a surface tint that adapts to what is behind, a soft shadow.
  * - `clear`: lightly blurred, almost no tint; the backdrop stays visible.
+ * - `prominent`: iOS's `.glassProminent`, for the main action: the glass filled with
+ *   `tintColor` (the theme's accent blue by default), the backdrop faint behind it. Put white
+ *   content on it.
  */
-export type GlassEffectStyle = 'regular' | 'clear';
+export type GlassEffectStyle = 'regular' | 'clear' | 'prominent';
 
 /**
  * How corners bend:
@@ -40,7 +43,7 @@ export type AndroidGlassViewProps = ViewProps & {
   cornerCurve?: CornerCurve;
   /** Default `regular`. */
   glassEffectStyle?: GlassEffectStyle;
-  /** Blur under the glass, in dp. Default from `glassEffectStyle` (regular 5.2, clear 2.5). */
+  /** Blur under the glass, in dp. Default from `glassEffectStyle` (regular and prominent 5.2, clear 2.5). */
   blurRadius?: number;
   /**
    * Liquid glass lens: the backdrop bends at the rim, with a colour split, Fresnel and a highlight.
@@ -50,6 +53,7 @@ export type AndroidGlassViewProps = ViewProps & {
   /**
    * Surface colour of the glass; its alpha is how strongly it covers the backdrop. Default from
    * `glassEffectStyle` and `theme` (regular: translucent white, or dark grey in the dark theme).
+   * On `prominent` glass it is the fill colour: it covers 85% of the backdrop at full alpha.
    */
   tintColor?: ColorValue;
   /**

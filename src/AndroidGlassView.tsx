@@ -10,6 +10,7 @@ export default function AndroidGlassView({
   tintColor,
   fallbackColor,
   theme,
+  glassEffectStyle,
   interactive,
   onPress,
   style,
@@ -20,9 +21,11 @@ export default function AndroidGlassView({
     // iOS draws continuous corners itself; web has no equivalent.
     ...(Platform.OS === 'ios' ? { borderCurve: cornerCurve } : null),
     backgroundColor:
-      tintColor ??
-      fallbackColor ??
-      (theme === 'dark' ? 'rgba(28,28,30,0.8)' : 'rgba(242,242,247,0.8)'),
+      glassEffectStyle === 'prominent'
+        ? (tintColor ?? (theme === 'dark' ? '#0091FF' : '#0088FF'))
+        : (tintColor ??
+          fallbackColor ??
+          (theme === 'dark' ? 'rgba(28,28,30,0.8)' : 'rgba(242,242,247,0.8)')),
   };
   if (interactive) {
     return <Pressable {...rest} onPress={onPress} style={[surface, style]} />;
