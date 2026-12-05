@@ -141,6 +141,8 @@ export default function GlassTabBar({
       accentColor={focusedOptions?.tabBarActiveTintColor}
       minimized={minimized}
       onMinimizedPress={() => setGlassTabBarMinimized(false)}
+      // react-navigation's 0 hides the badge.
+      badges={tabs.map((tab) => (tab.options.tabBarBadge === 0 ? null : tab.options.tabBarBadge))}
       style={[
         styles.bar,
         {
@@ -178,22 +180,12 @@ function GlassTabItem({
   const active = options.tabBarActiveTintColor ?? (appearance === 'dark' ? '#0091FF' : '#0088FF');
   // Android tints the selected tab natively (under the droplet); elsewhere it is coloured here.
   const color = String(focused && Platform.OS !== 'android' ? active : inactive);
-  const badge = options.tabBarBadge;
   return (
     <View
       style={styles.item}
       accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
       testID={options.tabBarButtonTestID}>
-      <View>
-        {options.tabBarIcon?.({ focused, color, size: ICON_SIZE })}
-        {badge !== undefined && badge !== '' && badge !== 0 ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText} numberOfLines={1}>
-              {String(badge)}
-            </Text>
-          </View>
-        ) : null}
-      </View>
+      {options.tabBarIcon?.({ focused, color, size: ICON_SIZE })}
       {tab?.minimized ? null : (
         <Text style={[styles.label, { color }]} numberOfLines={1}>
           {label}
@@ -208,17 +200,4 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute' },
   item: { alignItems: 'center', gap: 2 },
   label: { fontSize: 10, fontWeight: '600' },
-  badge: {
-    position: 'absolute',
-    left: ICON_SIZE * 0.6,
-    top: -4,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    paddingHorizontal: 4,
-    backgroundColor: '#FF3B30',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
 });

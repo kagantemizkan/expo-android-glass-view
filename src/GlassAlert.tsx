@@ -127,7 +127,10 @@ export function showGlassAlert(
 const HostContext = React.createContext<GlassViewTheme | null>(null);
 
 export type GlassAlertHostProps = {
-  /** The alerts' glass theme. Default `system`, like the system alert. */
+  /**
+   * The alerts' glass theme. Default `auto`: like iOS 26's alert, the glass turns light or dark
+   * by what is behind it, not by the system setting.
+   */
   theme?: GlassViewTheme;
   children?: React.ReactNode;
 };
@@ -137,7 +140,7 @@ export type GlassAlertHostProps = {
  * alerts' glass shows below Android 17 QPR (SDK 37.2), and it draws them in the same window as
  * the app: React Native's `Modal` is a window of its own, which the glass can't see through.
  */
-export function GlassAlertHost({ theme = 'system', children }: GlassAlertHostProps) {
+export function GlassAlertHost({ theme = 'auto', children }: GlassAlertHostProps) {
   React.useEffect(() => {
     hosts += 1;
     return () => {
@@ -255,8 +258,6 @@ function useResolvedAppearance(theme: GlassViewTheme): GlassAppearance {
   return scheme === 'dark' ? 'dark' : 'light';
 }
 
-const AnimatedGlass = Animated.createAnimatedComponent(AndroidGlassView);
-
 const CARD_RADIUS = 34;
 const CARD_MAX_WIDTH = 300;
 const SCREEN_MARGIN = 24;
@@ -357,19 +358,23 @@ function AlertOverlay({
           { backgroundColor: appearance === 'dark' ? DIM_DARK : DIM_LIGHT, opacity: shown },
         ]}
       />
-      <AnimatedGlass
-        theme={theme}
-        cornerRadius={CARD_RADIUS}
-        backdropSource={backdropSource}
-        accessibilityRole="alert"
-        accessibilityViewIsModal
-        style={[
-          styles.card,
-          { width: Math.min(CARD_MAX_WIDTH, width - SCREEN_MARGIN * 2) },
-          { opacity: shown, transform: [{ scale }] },
-        ]}>
-        <AlertContent entry={entry} onPress={press} />
-      </AnimatedGlass>
+      {/* The opening/closing animation sits on a wrapper: the card itself is interactive glass
+          (like iOS 26's alert, the whole card swells, leans and stretches towards the finger
+          on a button), and its press sets the card's own transform. */}
+      <Animated.View style={{ opacity: shown, transform: [{ scale }] }}>
+        <AndroidGlassView
+          interactive
+          // iOS 26 barely lights the card up; the held button does.
+          pressHighlight={0.2}
+          theme={theme}
+          cornerRadius={CARD_RADIUS}
+          backdropSource={backdropSource}
+          accessibilityRole="alert"
+          accessibilityViewIsModal
+          style={[styles.card, { width: Math.min(CARD_MAX_WIDTH, width - SCREEN_MARGIN * 2) }]}>
+          <AlertContent entry={entry} onPress={press} />
+        </AndroidGlassView>
+      </Animated.View>
     </View>
   );
 }
@@ -382,29 +387,26 @@ const COLORS = {
     text: '#000000',
     secondary: 'rgba(60,60,67,0.7)',
     button: 'rgba(120,120,128,0.16)',
-    pressed: 'rgba(120,120,128,0.28)',
+    // Held, a capsule lights up (iOS 26 brightens it; it doesn't darken).
+    pressed: 'rgba(255,255,255,0.6)',
     accent: '#0088FF',
+    mainPressed: '#4DABFF',
     destructive: '#FF383C',
   },
   dark: {
     text: '#FFFFFF',
     secondary: 'rgba(235,235,245,0.7)',
     button: 'rgba(118,118,128,0.32)',
-    pressed: 'rgba(118,118,128,0.46)',
+    pressed: 'rgba(255,255,255,0.24)',
     accent: '#0091FF',
+    mainPressed: '#4DB0FF',
     destructive: '#FF4245',
   },
 };
 
-/** The main action: the preferred one, else the last plain button next to a cancel button. */
+/** The main action: only an explicit `isPreferred`, like iOS 26 (every other button is grey glass). */
 function preferredIndex(buttons: GlassAlertButton[]): number {
-  const explicit = buttons.findIndex((button) => button.isPreferred);
-  if (explicit !== -1) return explicit;
-  if (!buttons.some((button) => button.style === 'cancel')) return -1;
-  for (let i = buttons.length - 1; i >= 0; i -= 1) {
-    if ((buttons[i].style ?? 'default') === 'default') return i;
-  }
-  return -1;
+  return buttons.findIndex((button) => button.isPreferred);
 }
 
 function AlertContent({
@@ -429,7 +431,10 @@ function AlertContent({
     <>
       <View style={styles.texts}>
         {entry.title ? (
-          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+          // iOS 26 bolds the title only above a message; alone, it reads like body text.
+          <Text
+            style={[styles.title, entry.message ? styles.titleBold : null, { color: colors.text }]}
+            accessibilityRole="header">
             {entry.title}
           </Text>
         ) : null}
@@ -451,6 +456,8 @@ function AlertContent({
           const fill = main ? (destructive ? colors.destructive : colors.accent) : colors.button;
           const label = main ? '#FFFFFF' : destructive ? colors.destructive : colors.text;
           return (
+            // A capsule on the card's glass that lights up while held, like iOS 26; the card
+            // itself stretches towards the finger.
             <Pressable
               key={`${index}-${button.text}`}
               accessibilityRole="button"
@@ -459,9 +466,7 @@ function AlertContent({
                 styles.button,
                 row ? styles.buttonInRow : null,
                 {
-                  backgroundColor: pressed && !main ? colors.pressed : fill,
-                  opacity: pressed && main ? 0.8 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                  backgroundColor: pressed ? (main ? colors.mainPressed : colors.pressed) : fill,
                 },
               ]}>
               <Text
@@ -496,6 +501,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 17,
     lineHeight: 22,
+  },
+  titleBold: {
     fontWeight: '600',
   },
   message: {
@@ -527,6 +534,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: 17,
+    fontWeight: '500',
   },
   buttonTextMain: {
     fontWeight: '600',

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AndroidGlassTabsProps } from './AndroidGlassView.types';
+import { TabBadge, badgeText } from './TabBadge';
 import { GlassAppearanceProvider, useGlassTheme } from './appearance';
 import { GlassTabStateProvider } from './tabState';
 
@@ -18,6 +19,7 @@ export default function AndroidGlassTabs({
   accessory,
   onAccessoryPress,
   accessoryAccessibilityLabel,
+  badges,
   children,
   style,
 }: AndroidGlassTabsProps) {
@@ -35,7 +37,7 @@ export default function AndroidGlassTabs({
       style={[styles.circle, surface]}>
       <GlassAppearanceProvider value={appearance}>
         <GlassTabStateProvider value={{ selected: true, minimized: true }}>
-          {tabs[selected]}
+          <WithBadge text={badgeText(badges?.[selected])}>{tabs[selected]}</WithBadge>
         </GlassTabStateProvider>
       </GlassAppearanceProvider>
     </Pressable>
@@ -55,7 +57,7 @@ export default function AndroidGlassTabs({
           }}>
           <GlassAppearanceProvider value={appearance}>
             <GlassTabStateProvider value={{ selected: index === selected, minimized: false }}>
-              {tab}
+              <WithBadge text={badgeText(badges?.[index])}>{tab}</WithBadge>
             </GlassTabStateProvider>
           </GlassAppearanceProvider>
         </Pressable>
@@ -77,6 +79,17 @@ export default function AndroidGlassTabs({
           {accessory}
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+/** The tab's content with its badge at the top right. */
+function WithBadge({ text, children }: { text: string | null; children: React.ReactNode }) {
+  if (!text) return <>{children}</>;
+  return (
+    <View>
+      {children}
+      <TabBadge text={text} />
     </View>
   );
 }

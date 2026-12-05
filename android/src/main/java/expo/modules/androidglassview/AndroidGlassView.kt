@@ -92,6 +92,8 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   var margin: Float = 0f
   var uniforms: Map<String, Float> = emptyMap()
   var interactive: Boolean = false
+  /** How strongly a press lights the glass up (0..1). */
+  var pressHighlight: Float = 1f
   var backdropSource: String?
     get() = sourceBackdrop.name
     set(value) {
@@ -152,7 +154,12 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   private fun styleUniforms(): Map<String, Float> {
     val tint = surfaceTint()
     val band = if (glassHeight > 0) {
-      mapOf("lensRefraction" to (glassEffectStyle.lensBand * density / glassHeight).coerceIn(0.02f, 0.5f))
+      mapOf(
+        "lensRefraction" to (glassEffectStyle.lensBand * density / glassHeight).coerceIn(0.02f, 0.5f),
+        // iOS's rim is the same hairline (~0.7pt) on a button and on an alert card; a width in
+        // glass heights made it a thick white line on tall glass.
+        "ringPixels" to RIM_WIDTH * density,
+      )
     } else {
       emptyMap()
     }
@@ -693,17 +700,24 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
 
   // --- Press interaction (Kyant's LiquidButton) ---
 
+  // The press follows every touch that lands in the glass, also one a child takes (a button on
+  // an alert card): like iOS 26, the whole glass swells and stretches towards the finger.
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    if (interactive && isEnabled) {
+      when (event.actionMasked) {
+        MotionEvent.ACTION_DOWN -> press.down(event.x, event.y)
+        MotionEvent.ACTION_MOVE -> press.move(event.x, event.y)
+        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> press.release()
+      }
+    }
+    return super.dispatchTouchEvent(event)
+  }
+
   override fun onTouchEvent(event: MotionEvent): Boolean {
     if (!interactive || !isEnabled) return super.onTouchEvent(event)
-    when (event.actionMasked) {
-      MotionEvent.ACTION_DOWN -> press.down(event.x, event.y)
-      MotionEvent.ACTION_MOVE -> press.move(event.x, event.y)
-      MotionEvent.ACTION_UP -> {
-        val inside = event.x in 0f..width.toFloat() && event.y in 0f..height.toFloat()
-        press.release()
-        if (inside) performClick()
-      }
-      MotionEvent.ACTION_CANCEL -> press.release()
+    if (event.actionMasked == MotionEvent.ACTION_UP) {
+      val inside = event.x in 0f..width.toFloat() && event.y in 0f..height.toFloat()
+      if (inside) performClick()
     }
     return true
   }
@@ -738,7 +752,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   }
 
   /** Where the glass shader lights up, and how much (0..1). Subclasses move it. */
-  protected open val highlightProgress: Float get() = if (interactive) press.progress else 0f
+  protected open val highlightProgress: Float get() = if (interactive) press.progress * pressHighlight else 0f
   protected open val highlightX: Float get() = press.touchX
   protected open val highlightY: Float get() = press.touchY
 
@@ -821,6 +835,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
 
   private companion object {
     const val TAG = "GlassLab"
+    const val RIM_WIDTH = 0.75f
     const val BLUR_SIGMA_SCALE = 0.57735f
     const val MIN_SMALL_SIGMA = 2f
     const val MIN_DOWNSAMPLE_SIGMA = 6f

@@ -4,6 +4,7 @@ import { processColor, StyleSheet, View } from 'react-native';
 
 import AndroidGlassView from './AndroidGlassView';
 import type { AndroidGlassTabsProps, GlassTheme } from './AndroidGlassView.types';
+import { badgeText } from './TabBadge';
 import { GlassAppearanceProvider, useGlassTheme } from './appearance';
 import { resolveCorners } from './corners';
 import { GlassTabStateProvider } from './tabState';
@@ -21,7 +22,9 @@ type NativeProps = Omit<
   | 'accessory'
   | 'onAccessoryPress'
   | 'accessoryAccessibilityLabel'
+  | 'badges'
 > & {
+  badges?: (string | null)[];
   theme?: GlassTheme;
   adaptive?: boolean;
   onAppearanceChange?: ReturnType<typeof useGlassTheme>['onNativeAppearanceChange'];
@@ -65,6 +68,7 @@ export default function AndroidGlassTabs({
   accessory,
   onAccessoryPress,
   accessoryAccessibilityLabel,
+  badges,
   children,
   style,
   ...rest
@@ -95,6 +99,7 @@ export default function AndroidGlassTabs({
       onAppearanceChange={glassTheme.onNativeAppearanceChange}
       style={[styles.bar, accessory ? styles.barInRow : style]}
       tabsCount={tabs.length}
+      badges={badges?.map(badgeText)}
       selectedIndex={selected}
       selectionRevision={selectionRevision}
       minimized={minimized}

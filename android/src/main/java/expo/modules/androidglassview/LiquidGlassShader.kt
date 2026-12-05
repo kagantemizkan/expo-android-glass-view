@@ -63,6 +63,9 @@ internal object LiquidGlassShader {
     // Not upstream: a rim of fixed width (in glass heights; 0 = the upstream one-pixel ring),
     // so a wider rim does not get dimmer. iOS draws ~1pt.
     "ringWidth" to 0f,
+    // Not upstream: the rim's width in pixels; when set it replaces `ringWidth`, so the rim is
+    // the same hairline on every shape and size (iOS: ~0.7pt on a button and on a card).
+    "ringPixels" to 0f,
     // Not upstream: how much the rim fades from the top edge to the bottom one (0 = even). iOS
     // lights its glass from above, so the bottom rim is dimmer.
     "ringFalloff" to 0f,
@@ -118,6 +121,7 @@ internal object LiquidGlassShader {
     uniform float ringStrength;
     uniform float saturation;
     uniform float ringWidth;
+    uniform float ringPixels;
     uniform float ringFalloff;
     uniform float lensMirror;
     uniform float lift;
@@ -343,10 +347,15 @@ internal object LiquidGlassShader {
     }
 
     // [edgeDistance] in glass heights (see `unit` in main).
+    float ringWidthIn(float unit) {
+      return ringPixels > 0.0 ? ringPixels / (size.y * unit) : ringWidth;
+    }
+
     float edgeRing(float edgeDistance, float unit) {
-      if (ringWidth > 0.0) {
-        // A band of ringWidth just inside the edge, peaking at the edge and fading inwards.
-        return clamp(1.0 + edgeDistance / ringWidth, 0.0, 1.0) * step(edgeDistance, 0.0);
+      float band = ringWidthIn(unit);
+      if (band > 0.0) {
+        // A band just inside the edge, peaking at the edge and fading inwards.
+        return clamp(1.0 + edgeDistance / band, 0.0, 1.0) * step(edgeDistance, 0.0);
       }
       float onePixel = 1.0 / (size.y * unit);
       return coverage(edgeDistance - onePixel, ringSharpness) - coverage(edgeDistance, ringSharpness);
@@ -386,7 +395,7 @@ internal object LiquidGlassShader {
       // and no surface normal do what the rest does; the colour spread there is a fraction of a
       // pixel. Most of a large glass is interior.
       float2 innerScale = lensScale(float2(1.57));
-      float ringBand = ringWidth > 0.0 ? ringWidth : sharp / ringSharpness;
+      float ringBand = ringWidthIn(unit) > 0.0 ? ringWidthIn(unit) : sharp / ringSharpness;
       if (edgeDistance < -max(lensRefraction, ringBand * unit) && glassCoverage >= 1.0 && opacity >= 1.0) {
         float3 inner = float3(samplePage(center + rel * innerScale).rgb);
         float innerLuma = dot(inner, float3(0.2126, 0.7152, 0.0722));

@@ -93,6 +93,8 @@ export type AndroidGlassViewProps = ViewProps & {
   interactive?: boolean;
   /** Fired when a press on an `interactive` glass ends inside it. */
   onPress?: () => void;
+  /** How strongly a press lights up an `interactive` glass, 0..1. Default 1. Android only. */
+  pressHighlight?: number;
 };
 
 export type AndroidGlassTabsProps = Omit<
@@ -107,6 +109,11 @@ export type AndroidGlassTabsProps = Omit<
   accentColor?: ColorValue;
   /** One child per tab; tabs get equal widths. */
   children?: React.ReactNode;
+  /**
+   * A badge per tab, like iOS's `tabBarItem.badgeValue`: a red pill at the top right of the tab's
+   * content (the first child's top edge), never tinted by the selection. null or '' for none.
+   */
+  badges?: (string | number | null | undefined)[];
   /**
    * iOS 26's minimized tab bar: the glass shrinks to a circle at the leading edge holding the
    * selected tab, the others fade out. Drive it with `useGlassTabBarScrollHandler`, or yourself.

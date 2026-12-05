@@ -26,6 +26,7 @@ class ExpoAndroidGlassViewModule : Module() {
       Events("onBackdropStatus", "onPress", "onAppearanceChange")
       glassProps<AndroidGlassView>()
       Prop("interactive") { view: AndroidGlassView, value: Boolean? -> view.interactive = value ?: false }
+      Prop("pressHighlight") { view: AndroidGlassView, value: Float? -> view.pressHighlight = (value ?: 1f).coerceIn(0f, 1f) }
       OnViewDidUpdateProps { view: AndroidGlassView -> view.commit() }
     }
 
@@ -36,6 +37,7 @@ class ExpoAndroidGlassViewModule : Module() {
       Prop("minimized") { view: AndroidGlassTabs, value: Boolean? -> view.minimized = value ?: false }
       Prop("selectionRevision") { view: AndroidGlassTabs, _: Int? -> view.resyncSelection() }
       Prop("tabsCount") { view: AndroidGlassTabs, value: Int? -> view.tabsCount = value ?: 0 }
+      Prop("badges") { view: AndroidGlassTabs, value: List<String?>? -> view.badges = value ?: emptyList() }
       Prop("selectedIndex") { view: AndroidGlassTabs, value: Int? -> view.setSelectedIndex(value ?: 0) }
       Prop("accentColor") { view: AndroidGlassTabs, value: Int? -> view.accentColor = value }
       OnViewDidUpdateProps { view: AndroidGlassTabs -> view.commit() }

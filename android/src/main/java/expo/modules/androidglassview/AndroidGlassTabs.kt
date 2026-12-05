@@ -2,18 +2,22 @@ package expo.modules.androidglassview
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Build
 import android.util.Log
 import android.view.MotionEvent
+import android.view.ViewGroup
 import android.view.ViewConfiguration
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -403,6 +407,7 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
         drawChild(canvas, child, time)
       }
     }
+    if (tint != null) drawBadges(canvas, currentIndex)
   }
 
   /** Minimized: a tap on the circle fires onMinimizedPress; touches elsewhere pass through. */
@@ -459,6 +464,7 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
     val plain = canvas.save()
     canvas.clipOutPath(clipPath)
     super.dispatchDraw(canvas)
+    drawBadges(canvas, null)
     canvas.restoreToCount(plain)
 
     // The tabs again in the accent colour, only inside the droplet, magnified while pressed.
@@ -492,13 +498,64 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
     canvas.clipPath(clipPath)
     val magnify = 1f + 0.2f * progress
     canvas.scale(magnify, magnify, cx, cy)
-    canvas.saveLayer(null, tintPaint)
+    val layer = canvas.saveLayer(null, tintPaint)
     val time = drawingTime
     for (i in 0 until childCount) {
       val child = getChildAt(i)
       if (child.visibility == VISIBLE) drawChild(canvas, child, time)
     }
+    canvas.restoreToCount(layer)
+    // The badges lie under the droplet too, in their own colours, so its lens bends them.
+    drawBadges(canvas, null, alpha)
     canvas.restoreToCount(save)
+  }
+
+  /** One badge per tab, like iOS's `tabBarItem.badgeValue`; null or empty: none. */
+  var badges: List<String?> = emptyList()
+    set(value) {
+      field = value
+      invalidate()
+    }
+
+  private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BADGE_COLOR }
+  private val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    color = Color.WHITE
+    typeface = Typeface.DEFAULT_BOLD
+    textAlign = Paint.Align.CENTER
+  }
+  private val badgeRect = RectF()
+
+  /**
+   * The badges: a red pill at the top right of the tab's content, in tab [onlyTab] (null: every
+   * tab). Drawn by the bar, not by the tabs' views, so the selected tab's accent tint never turns
+   * them blue (iOS keeps them red).
+   */
+  private fun drawBadges(canvas: Canvas, onlyTab: Int?, alphaScale: Int = 255) {
+    if (badges.isEmpty()) return
+    val d = resources.displayMetrics.density
+    val height = BADGE_HEIGHT * d
+    badgeTextPaint.textSize = BADGE_TEXT * resources.displayMetrics.scaledDensity
+    for (i in 0 until childCount) {
+      if (onlyTab != null && i != onlyTab) continue
+      val text = badges.getOrNull(i)
+      if (text.isNullOrEmpty()) continue
+      val cell = getChildAt(i)
+      if (cell.visibility != VISIBLE || cell.alpha <= 0f) continue
+      // The tab's content (icon above label) sits centred in its cell.
+      val content = (cell as? ViewGroup)?.takeIf { it.childCount > 0 }?.getChildAt(0) ?: cell
+      val contentLeft = cell.left + cell.translationX + if (content === cell) 0f else content.left.toFloat()
+      val contentTop = cell.top + cell.translationY + if (content === cell) 0f else content.top.toFloat()
+      val width = max(height, badgeTextPaint.measureText(text) + BADGE_PADDING * 2f * d)
+      val left = contentLeft + content.width / 2f + BADGE_OFFSET_X * d
+      val top = contentTop + BADGE_OFFSET_Y * d
+      badgeRect.set(left, top, left + width, top + height)
+      val alpha = (cell.alpha * alphaScale).roundToInt().coerceIn(0, 255)
+      badgePaint.alpha = alpha
+      badgeTextPaint.alpha = alpha
+      canvas.drawRoundRect(badgeRect, height / 2f, height / 2f, badgePaint)
+      val baseline = badgeRect.centerY() - (badgeTextPaint.descent() + badgeTextPaint.ascent()) / 2f
+      canvas.drawText(text, badgeRect.centerX(), baseline, badgeTextPaint)
+    }
   }
 
   override fun onDetachedFromWindow() {
@@ -509,6 +566,13 @@ open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidG
 
   private companion object {
     const val TAG = "GlassTabs"
+    // iOS's tab badge: system red, 16pt tall, bold 10pt text, at the icon's top right.
+    const val BADGE_COLOR = 0xFFFF3B30.toInt()
+    const val BADGE_HEIGHT = 16f
+    const val BADGE_TEXT = 10f
+    const val BADGE_PADDING = 4f
+    const val BADGE_OFFSET_X = 2.4f
+    const val BADGE_OFFSET_Y = -4f
     const val PADDING_DP = 4f
     const val PRESSED_SCALE = 78f / 56f
   }
