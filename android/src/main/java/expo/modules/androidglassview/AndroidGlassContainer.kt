@@ -130,8 +130,11 @@ class AndroidGlassContainer(context: Context, appContext: AppContext) : AndroidG
   override val effect: String
     get() = labEffect ?: if (super.effect.endsWith("blur")) "liquid-blur" else "liquid"
 
-  // The shapes, not the container's box, are the glass: no shadow or fallback fill of the box.
+  // The shapes, not the container's box, are the glass: no elevation shadow, fill or clip of the
+  // box (a clip would cut the necks). The shader draws the shadow under the merged shapes.
   override fun castsShadow(): Boolean = false
+
+  override fun clipsToShape(): Boolean = false
 
   override val drawsFallback: Boolean get() = false
 
@@ -158,10 +161,18 @@ class AndroidGlassContainer(context: Context, appContext: AppContext) : AndroidG
       "masked" to 1f,
       "shapeCount" to count.toFloat(),
       "spacing" to spacing * density,
+      // iOS 26 regular glass, measured on a plain background: 13%, sigma 16.5pt, 8pt down. Clear
+      // glass casts none. The shadow stays inside this view: leave room around the members.
+      "shadowOpacity" to if (glassEffectStyle == GlassEffectStyle.CLEAR) 0f else SHADOW_OPACITY,
+      "shadowRadius" to SHADOW_SIGMA * density,
+      "shadowOffset" to SHADOW_OFFSET * density,
     ),
   )
 
   private companion object {
     const val TAG = "GlassContainer"
+    const val SHADOW_OPACITY = 0.13f
+    const val SHADOW_SIGMA = 16.5f
+    const val SHADOW_OFFSET = 8f
   }
 }

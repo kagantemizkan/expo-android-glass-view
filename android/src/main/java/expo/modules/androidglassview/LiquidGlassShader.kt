@@ -84,6 +84,11 @@ internal object LiquidGlassShader {
     // The merged glass's shape count and spacing (px); its container always sets them.
     "shapeCount" to 0f,
     "spacing" to 0f,
+    // Not upstream: with `masked`, a drop shadow outside the glass: opacity, blur sigma (px) and
+    // downward offset (px). 0 opacity = none.
+    "shadowOpacity" to 0f,
+    "shadowRadius" to 1f,
+    "shadowOffset" to 0f,
   )
 
   private const val HEAD = """
@@ -121,6 +126,10 @@ internal object LiquidGlassShader {
     // 1: transparent outside the glass, the glass premultiplied (drawn over the backdrop instead of
     // passing it through), for the merged glass whose effect covers more than its shapes.
     uniform float masked;
+    // With masked: the drop shadow outside the glass (opacity, sigma px, offset px).
+    uniform float shadowOpacity;
+    uniform float shadowRadius;
+    uniform float shadowOffset;
 
     // Pressable glass: 0..1 press progress and the finger position in view pixels.
     uniform float press;
@@ -198,32 +207,74 @@ internal object LiquidGlassShader {
 
     // The union's signed distance at [position] and the frame of the shape(s) there: the lens
     // bends around the nearest shape's centre, blending between shapes where they melt together.
+    //
+    // Fitted to UIGlassContainerEffect (iOS 26, measured at several spacings, gaps and sizes): two
+    // shapes join exactly when their gap is under spacing / 2, as an X at that gap and a narrowing
+    // neck below it. A smooth minimum does this: min(a, b) - K(|a - b|), K(0) = spacing / 4 (where
+    // they join, and the neck between facing shapes), falling to 0 at a reach w that shrinks
+    // against the shapes' size as the spacing grows (iOS is scale-invariant: the same picture at
+    // half the size with half the spacing). K is a cubic that starts with slope 1/2, which cancels
+    // the kink of min(), and ends flat, so the surface has no crease for the lens and highlights
+    // to catch. Each point joins its two nearest shapes.
     float glassField(float2 position, out float3 frame) {
-      float d = 1.0e5;
-      float3 f = float3(0.0, 0.0, 0.5);
-      // iq's smooth union bridges a gap up to about k / 2: k = 2 × spacing.
-      float k = 2.0 * spacing / size.y;
+      float d1 = 1.0e5;
+      float d2 = 1.0e5;
+      float4 b1 = float4(0.0);
+      float4 b2 = float4(0.0);
+      float2 k1 = float2(0.0, 2.0);
+      float2 k2 = float2(0.0, 2.0);
       for (int i = 0; i < 8; i++) {
         if (float(i) >= shapeCount) break;
-        float4 r = shapeRects[i];
-        float2 c = (r.xy - size * 0.5) / size.y;
-        float2 halfSize = r.zw / size.y;
-        float di = cornerBox(position - c, halfSize, shapeCorners[i].x / size.y, shapeCorners[i].y);
-        float3 fi = float3(c, halfSize.y);
-        if (i == 0) {
-          d = di;
-          f = fi;
-        } else if (k > 0.0) {
-          float h = clamp(0.5 + 0.5 * (di - d) / k, 0.0, 1.0);
-          d = mix(di, d, h) - k * h * (1.0 - h);
-          f = mix(fi, f, h);
-        } else if (di < d) {
-          d = di;
-          f = fi;
+        float4 rect = shapeRects[i];
+        float4 box = float4((rect.xy - size * 0.5) / size.y, rect.zw / size.y);
+        float2 corner = float2(shapeCorners[i].x / size.y, shapeCorners[i].y);
+        float di = cornerBox(position - box.xy, box.zw, corner.x, corner.y);
+        if (di < d1) {
+          d2 = d1; b2 = b1; k2 = k1;
+          d1 = di; b1 = box; k1 = corner;
+        } else if (di < d2) {
+          d2 = di; b2 = box; k2 = corner;
         }
       }
-      frame = f;
-      return d;
+      float3 f1 = float3(b1.xy, b1.w);
+      float sp = spacing / size.y;
+      if (sp <= 0.0 || d2 - d1 >= sp) {
+        frame = f1;
+        return d1;
+      }
+      // Under 0.75 × spacing the cubic turns concave at the middle and the neck between facing
+      // shapes dips there (a W instead of one arc); 0.8 keeps it a single arc.
+      float reach = sp * clamp(1.04 - 0.273 * sp / min(min(b1.z, b1.w), min(b2.z, b2.w)), 0.8, 1.0);
+      float u = (d2 - d1) / reach;
+      if (u >= 1.0) {
+        frame = f1;
+        return d1;
+      }
+      float c = 0.25 * sp;
+      float fall = (2.0 * u - 3.0) * u * u + 1.0;
+      float bend = ((u - 2.0) * u + 1.0) * u;
+      float d = d1 - (c * fall - 0.5 * reach * bend);
+      frame = mix(f1, float3(b2.xy, b2.w), 0.5 * fall);
+
+      // The smooth minimum is not a distance: across a neck it stays close to 0, and the rim,
+      // the lens band and the edge, which read the distance, would spread over the whole neck.
+      // Divided by its gradient's length it is one again (0 stays 0: the outline is unchanged).
+      float slope = (c * (6.0 * u * u - 6.0 * u) - 0.5 * reach * (3.0 * u * u - 4.0 * u + 1.0)) / reach;
+      float2 ex = float2(0.5 / size.y, 0.0);
+      float2 ey = float2(0.0, 0.5 / size.y);
+      float2 p1 = position - b1.xy;
+      float2 p2 = position - b2.xy;
+      float2 g1 = float2(
+        cornerBox(p1 + ex, b1.zw, k1.x, k1.y) - cornerBox(p1 - ex, b1.zw, k1.x, k1.y),
+        cornerBox(p1 + ey, b1.zw, k1.x, k1.y) - cornerBox(p1 - ey, b1.zw, k1.x, k1.y));
+      float2 g2 = float2(
+        cornerBox(p2 + ex, b2.zw, k2.x, k2.y) - cornerBox(p2 - ex, b2.zw, k2.x, k2.y),
+        cornerBox(p2 + ey, b2.zw, k2.x, k2.y) - cornerBox(p2 - ey, b2.zw, k2.x, k2.y));
+      float2 gradient = (g1 * (1.0 + slope) - g2 * slope) * (0.5 * size.y);
+      float inside = d / max(length(gradient), 0.2);
+      // Outside, a few px past the edge, the raw value is the better distance (the drop shadow
+      // reads it): along the bisector the gradient shrinks and the divided value runs away.
+      return mix(inside, d, smoothstep(0.0, 4.0 / size.y, d));
     }
 
     float glassEdgeDistance(float2 position) {
@@ -291,12 +342,13 @@ internal object LiquidGlassShader {
       );
     }
 
-    float edgeRing(float edgeDistance) {
+    // [edgeDistance] in glass heights (see `unit` in main).
+    float edgeRing(float edgeDistance, float unit) {
       if (ringWidth > 0.0) {
         // A band of ringWidth just inside the edge, peaking at the edge and fading inwards.
         return clamp(1.0 + edgeDistance / ringWidth, 0.0, 1.0) * step(edgeDistance, 0.0);
       }
-      float onePixel = 1.0 / size.y;
+      float onePixel = 1.0 / (size.y * unit);
       return coverage(edgeDistance - onePixel, ringSharpness) - coverage(edgeDistance, ringSharpness);
     }
 
@@ -306,15 +358,27 @@ internal object LiquidGlassShader {
       return pow(max(dot(normal, halfway), 0.0), specPower);
     }
 
+    // Under masked glass: the glass's shape, moved down and blurred (a Gaussian edge, by the
+    // logistic approximation of its integral). Measured on iOS 26's regular glass.
+    half4 dropShadow(float2 position) {
+      if (shadowOpacity <= 0.0) return half4(0.0);
+      float d = glassEdgeDistance(position - float2(0.0, shadowOffset / size.y)) * size.y;
+      return half4(0.0, 0.0, 0.0, shadowOpacity / (1.0 + exp(1.702 * d / shadowRadius)));
+    }
+
     half4 main(float2 coord) {
       float2 position = (coord - origin - size * 0.5) / size.y;
       float3 frame;
       float edgeDistance = glassField(position, frame);
       float2 center = frame.xy;
       float2 rel = position - center;
-      float glassCoverage = coverage(edgeDistance, maskSharpness);
+      // The style's edge and rim are set in heights of the glass they are on (the view, or in a
+      // container the shape there); the lens band is an absolute width (lensRefraction).
+      float unit = 2.0 * frame.z;
+      float edgeUnits = edgeDistance / unit;
+      float glassCoverage = coverage(edgeUnits, maskSharpness);
       if (glassCoverage <= 0.0) {
-        return masked > 0.5 ? half4(0.0) : content.eval(coord);
+        return masked > 0.5 ? dropShadow(position) : content.eval(coord);
       }
 
       // Deep inside the glass the lens is flat (full bend), the surface faces the viewer (the
@@ -323,7 +387,7 @@ internal object LiquidGlassShader {
       // pixel. Most of a large glass is interior.
       float2 innerScale = lensScale(float2(1.57));
       float ringBand = ringWidth > 0.0 ? ringWidth : sharp / ringSharpness;
-      if (edgeDistance < -max(lensRefraction, ringBand) && glassCoverage >= 1.0 && opacity >= 1.0) {
+      if (edgeDistance < -max(lensRefraction, ringBand * unit) && glassCoverage >= 1.0 && opacity >= 1.0) {
         float3 inner = float3(samplePage(center + rel * innerScale).rgb);
         float innerLuma = dot(inner, float3(0.2126, 0.7152, 0.0722));
         inner = clamp(mix(float3(innerLuma), inner, saturation), 0.0, 1.0);
@@ -346,7 +410,7 @@ internal object LiquidGlassShader {
           : float2(lensBendX(edgeDistance), lensBend(edgeDistance));
       half4 refracted = refractPage(rel, center, bend, colourSpread(facingViewer));
 
-      float ring = edgeRing(edgeDistance) * (1.0 - ringFalloff * clamp(rel.y / (2.0 * frame.z) + 0.5, 0.0, 1.0));
+      float ring = edgeRing(edgeUnits, unit) * (1.0 - ringFalloff * clamp(rel.y / (2.0 * frame.z) + 0.5, 0.0, 1.0));
       float edgeLight = ring * ringStrength * (1.0 + fresnel * edgeHighlight);
       float shine = specular(normal) * ring * SPECULAR_ON_RING;
       float rim = pow(1.0 - facingViewer, RIM_POWER) * glassCoverage * rimStrength;
@@ -366,7 +430,7 @@ internal object LiquidGlassShader {
       half4 glass = half4(half3(lit * (1.0 + fresnel * fresnelAmount)), 1.0);
 
       float glassOpacity = smoothstep(0.0, 1.0, glassCoverage) * opacity;
-      if (masked > 0.5) return glass * half(glassOpacity);
+      if (masked > 0.5) return glass * half(glassOpacity) + dropShadow(position) * half(1.0 - glassOpacity);
       return mix(content.eval(coord), glass, half(glassOpacity));
     }
 """

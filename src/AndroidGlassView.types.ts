@@ -135,8 +135,9 @@ export type AndroidGlassContainerProps = ViewProps &
     | 'backdropSource'
   > & {
     /**
-     * dp: glass views inside closer than this melt together, like iOS's `GlassEffectContainer`.
-     * Default 0 (they only touch).
+     * dp, like iOS's `GlassEffectContainer`: glass views inside start reaching for each other
+     * within this and join when the gap between them is under half of it. Default 0 (they only
+     * touch).
      */
     spacing?: number;
   };

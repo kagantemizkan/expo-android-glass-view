@@ -4,8 +4,9 @@
 
 # expo-android-glass-view
 
-iOS 26 Liquid Glass for React Native on **Android**: a glass view, a tab bar with a droplet, a
-toggle and a slider. The glass bends what is behind it at the rim, frosts it, tints it and
+iOS 26 Liquid Glass for React Native on **Android**: a glass view, glass that melts together, a
+tab bar with a droplet (and a ready one for React Navigation and expo-router), a segmented
+control, a toggle, a slider and alerts. The glass bends what is behind it at the rim, frosts it, tints it and
 catches the light. It is tuned against iOS 26's own glass (`UIGlassEffect`) in light and dark.
 
 On Android 17 QPR (SDK 37.2) and newer, the platform hands every view the pixels behind it.
@@ -20,14 +21,21 @@ import {
   AndroidGlassToggle,
   AndroidGlassSlider,
   GlassBackdropSource,
+  GlassTabBar,
+  GlassAlertHost,
+  showGlassAlert,
   getBackdropInfo,
 } from 'expo-android-glass-view';
 ```
 
+**Try it:** the [latest release](https://github.com/kagantemizkan/expo-android-glass-view/releases/latest)
+has an APK of the example app with every component. Open the link on an Android phone and
+install it.
+
 > [!NOTE]
 > **2.0 is a rewrite.** The Jetpack Compose glass from 1.x is gone, and so are
 > `AndroidGlassButton`, `AndroidGlassBottomTabs` / `AndroidGlassTab`, `AndroidGlassMenu` and the
-> minimize-on-scroll helpers. See [Migrating from 1.x](#migrating-from-1x).
+> 1.x minimize-on-scroll helpers (the tab bar has new ones). See [Migrating from 1.x](#migrating-from-1x).
 
 ## Platforms
 
@@ -181,8 +189,12 @@ Android 13. On iOS and web the fallback view uses `borderRadius` (and `borderCur
 ## `AndroidGlassContainer`
 
 iOS's `GlassEffectContainer`: the glass views inside it are drawn as one glass, and where two come
-closer than `spacing` they melt together like liquid. Move them apart (with an animation, a drag,
-a press that swells an `interactive` glass) and they pull apart again.
+close they melt together like liquid. As on iOS, two glass views start reaching for each other
+within `spacing` and join when the gap between them is under half of it: first as an X at that
+gap, then through a neck that widens as they come closer. Move them apart (with an animation, a
+drag, a press that swells an `interactive` glass) and they pull apart again. The shapes were
+measured against iOS 26 at several spacings, gaps and sizes, and the merged glass casts iOS's soft
+shadow (13%, blurred 16.5dp, 8dp down).
 
 ```tsx
 <AndroidGlassContainer
@@ -202,14 +214,17 @@ The look is the container's: it takes `glassEffectStyle`, `blurRadius`, `tintCol
 (glass views inside without a `theme` of their own follow it) and `backdropSource`. The glass views
 inside give their shapes and keep their content and presses; their own look props are not used.
 
-| Prop      | Type     | Default | Description                                     |
-| --------- | -------- | ------- | ----------------------------------------------- |
-| `spacing` | `number` | `0`     | dp: glass views closer than this melt together. |
+| Prop      | Type     | Default | Description                                                                          |
+| --------- | -------- | ------- | ------------------------------------------------------------------------------------ |
+| `spacing` | `number` | `0`     | dp, iOS's `spacing`: glass views join when the gap between them is under half of it. |
 
 - Up to 8 glass views per container; each uses its largest corner on all four.
 - Only `AndroidGlassView`s join (at any depth inside); tab bars, segmented controls, toggles and
   sliders draw their own glass. Containers don't nest.
-- The merged glass casts no shadow.
+- The shadow is drawn inside the container: leave about 40dp around the glass views (or make the
+  container fill the screen) so it isn't cut off. Clear glass casts none.
+- Above a spacing of about the glass views' size, the reach is a little wider than iOS's (a smooth
+  join is kept over an exact one).
 - Where there is no backdrop (see _Platforms_), each glass view shows its own fallback.
 - On iOS and web it is a plain view.
 

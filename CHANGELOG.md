@@ -37,15 +37,11 @@
   back.
 
 - `AndroidGlassContainer`, like iOS's `GlassEffectContainer`: the glass views inside it are drawn
-  as one glass and melt together closer than `spacing` (a smooth union of their shapes in one
-  shader, each refracting around its own centre). Members keep their content and presses; moving
-  or swelling members reshape the glass every frame. Up to 8 per container.
-
-- Glass alerts, like iOS 26's: `GlassAlertHost` around the app, `showGlassAlert()` with
-  `Alert.alert`'s arguments, and a declarative `<GlassAlert>`. A glass card over a dimmed screen
-  that zooms in, capsule buttons side by side (stacked from three), the main one filled with the
-  accent colour, Android's back pressing the `cancel` button. Drawn in the app's window, where the
-  glass can see the app; queued. On iOS `showGlassAlert` uses the system alert.
+  as one glass in one shader. As on iOS, two of them join when the gap between them is under half
+  of `spacing` (an X at that gap, a widening neck below it), with a smooth minimum of their shapes
+  fitted to iOS 26 screenshots at several spacings, gaps and sizes; the merged glass casts iOS's
+  soft shadow. Members keep their content and presses; moving or swelling members reshape the
+  glass every frame. Up to 8 per container.
 
 ### Changed
 
