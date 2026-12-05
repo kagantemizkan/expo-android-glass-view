@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Continuous corners, like iOS: `cornerCurve` (`"continuous"`, the default, or `"circular"`). The
+  glass shader, the clip, the shadow and the fallback surface follow the same curve, fitted to
+  Apple's to within 0.7% of the radius. A corner close to half the short side eases back to a
+  circle, so capsules stay capsules.
+- Per-corner radii: `cornerRadius` also takes `{ topLeft, topRight, bottomRight, bottomLeft }`.
+
+### Changed
+
+- **Visible:** rounded glass now has continuous corners by default. Pass
+  `cornerCurve="circular"` for the 2.0 look.
+
 ## 2.0.1 — 2026-12-01
 
 ### Documentation

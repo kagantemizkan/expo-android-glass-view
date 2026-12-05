@@ -32,6 +32,8 @@ internal data class EffectParams(
   val touchY: Float = 0f,
   /** Where the glass's top-left is inside the effect's node (the capture path's sampling margin). */
   val origin: Float = 0f,
+  /** The glass's corners; null: circular corners of [cornerRadius]. */
+  val shape: GlassShape? = null,
 )
 
 /**
@@ -129,6 +131,11 @@ internal object BackdropEffects {
     shader.setFloatUniform("size", p.width, p.heightPx)
     if (source.contains("uniform float2 touch")) shader.setFloatUniform("touch", p.touchX, p.touchY)
     if (source.contains("uniform float2 origin")) shader.setFloatUniform("origin", p.origin, p.origin)
+    if (source.contains("uniform float4 cornerExtent")) {
+      val shape = p.shape ?: GlassShape.circular(p.width, p.heightPx, p.cornerRadius)
+      shader.setFloatUniform("cornerExtent", shape.extent)
+      shader.setFloatUniform("cornerPower", shape.power)
+    }
     // Every other `uniform float` the source declares, by name.
     for (name in entry.floatUniforms) {
       val value = when (name) {

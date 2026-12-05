@@ -5,8 +5,9 @@
  *
  * Changes from upstream: WGSL fragment shader translated to AGSL for
  * RenderEffect.createRuntimeShaderEffect; the page texture is the view's backdrop (`content`),
- * sampled in the view's own pixel coordinates; the glass fills the view (its half size and
- * corner radius come from the view's size and the cornerRadius prop); the look values are
+ * sampled in the view's own pixel coordinates; the glass fills the view (its half size comes from
+ * the view's size); the rounded box has a superellipse corner per corner (`cornerExtent`,
+ * `cornerPower`, see GlassShape), so it can draw iOS's continuous corners; the look values are
  * uniforms with the upstream values as defaults; the second (mask) output is dropped; a press
  * highlight is added (`press`, `touch`: the white wash and finger glow of Kyant's
  * InteractiveHighlight, Apache 2.0); an `opacity` uniform fades the glass in (the tab bar's
@@ -83,7 +84,10 @@ internal object LiquidGlassShader {
   const val SOURCE = """
     uniform shader content;
     uniform float2 size;
-    uniform float radius;
+    // Per corner (tl, tr, br, bl): px from each edge to the corner's centre, and the superellipse
+    // exponent (2 = a circular corner). See GlassShape.
+    uniform float4 cornerExtent;
+    uniform float4 cornerPower;
     // The glass's top-left inside the node the effect runs on: 0 on the platform path, the
     // sampling margin on the capture path.
     uniform float2 origin;
@@ -128,17 +132,35 @@ internal object LiquidGlassShader {
       return content.eval(position * size.y + size * 0.5 + origin);
     }
 
-    float roundedBoxDistance(float2 pt, float2 halfSize, float cornerRadius) {
-      float2 fromCorner = abs(pt) - halfSize + cornerRadius;
-      float outside = length(max(fromCorner, float2(0.0)));
-      float inside = min(max(fromCorner.x, fromCorner.y), 0.0);
-      return outside + inside - cornerRadius;
+    // The rounded box's signed distance, with the corner of the quadrant [pt] is in. A corner is
+    // the superellipse |u|^n + |v|^n = e^n; its value is divided by the length of its gradient so
+    // it stays a distance (the rim ring and lens band keep their width around the corner).
+    float roundedBoxDistance(float2 pt, float2 halfSize) {
+      float4 extents = cornerExtent / size.y;
+      float e;
+      float n;
+      if (pt.x < 0.0) {
+        e = pt.y < 0.0 ? extents.x : extents.w;
+        n = pt.y < 0.0 ? cornerPower.x : cornerPower.w;
+      } else {
+        e = pt.y < 0.0 ? extents.y : extents.z;
+        n = pt.y < 0.0 ? cornerPower.y : cornerPower.z;
+      }
+      float2 q = abs(pt) - halfSize + e;
+      // Along the straight edges, inside, and at circular or square corners: the plain rounded box.
+      if (q.x <= 0.0 || q.y <= 0.0 || e <= 0.0 || n == 2.0) {
+        return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - e;
+      }
+      // Scaled by the larger component so pow() stays in range.
+      float m = max(q.x, q.y);
+      float2 a = q / m;
+      float f = m * pow(pow(a.x, n) + pow(a.y, n), 1.0 / n);
+      float2 g = float2(pow(q.x / f, n - 1.0), pow(q.y / f, n - 1.0));
+      return (f - e) / length(g);
     }
 
     float glassEdgeDistance(float2 position) {
-      float2 halfSize = size * 0.5 / size.y;
-      float cornerRadius = min(radius, min(size.x, size.y) * 0.5) / size.y;
-      return roundedBoxDistance(position, halfSize, cornerRadius);
+      return roundedBoxDistance(position, size * 0.5 / size.y);
     }
 
     float coverage(float edgeDistance, float sharpness) {

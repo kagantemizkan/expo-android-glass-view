@@ -1,10 +1,12 @@
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import type { AndroidGlassViewProps } from './AndroidGlassView.types';
+import { cornerStyle } from './corners';
 
 // iOS and web: a plain view with the same API, coloured with the tint (or the fallback colour).
 export default function AndroidGlassView({
   cornerRadius,
+  cornerCurve = 'continuous',
   tintColor,
   fallbackColor,
   theme,
@@ -14,7 +16,9 @@ export default function AndroidGlassView({
   ...rest
 }: AndroidGlassViewProps) {
   const surface = {
-    borderRadius: cornerRadius,
+    ...cornerStyle(cornerRadius),
+    // iOS draws continuous corners itself; web has no equivalent.
+    ...(Platform.OS === 'ios' ? { borderCurve: cornerCurve } : null),
     backgroundColor:
       tintColor ??
       fallbackColor ??

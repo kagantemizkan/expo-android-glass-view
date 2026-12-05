@@ -11,9 +11,33 @@ export type GlassTheme = 'light' | 'dark';
  */
 export type GlassEffectStyle = 'regular' | 'clear';
 
+/**
+ * How corners bend:
+ * - `continuous`: iOS's smooth corner (`.continuous`, CALayer `cornerCurve`): the curve starts
+ *   further from the corner and eases into the edge, without the visible join of a circular arc.
+ * - `circular`: a circular arc, like `borderRadius`.
+ */
+export type CornerCurve = 'continuous' | 'circular';
+
+/** Radii of single corners in dp; a corner left out is square. Physical corners: not flipped in RTL. */
+export type CornerRadii = {
+  topLeft?: number;
+  topRight?: number;
+  bottomRight?: number;
+  bottomLeft?: number;
+};
+
 export type AndroidGlassViewProps = ViewProps & {
-  /** Corner radius in dp. Use a large value (e.g. 999) for a capsule. */
-  cornerRadius?: number;
+  /**
+   * Corner radius in dp, or one per corner. Use a large value (e.g. 999) for a capsule. Each
+   * corner is at most half the shorter side.
+   */
+  cornerRadius?: number | CornerRadii;
+  /**
+   * Default `continuous`, like iOS. Where a corner is close to half the shorter side (a capsule),
+   * it eases back to a circular arc, so a capsule stays a capsule.
+   */
+  cornerCurve?: CornerCurve;
   /** Default `regular`. */
   glassEffectStyle?: GlassEffectStyle;
   /** Blur under the glass, in dp. Default from `glassEffectStyle` (regular 5.2, clear 2.5). */

@@ -3,13 +3,15 @@ import * as React from 'react';
 import { processColor, StyleSheet, View } from 'react-native';
 
 import type { AndroidGlassTabsProps } from './AndroidGlassView.types';
+import { resolveCorners } from './corners';
 
 type NativeProps = Omit<
   AndroidGlassTabsProps,
-  'onTabSelected' | 'accentColor' | 'tintColor' | 'fallbackColor'
+  'onTabSelected' | 'accentColor' | 'tintColor' | 'fallbackColor' | 'cornerRadius'
 > & {
   tabsCount: number;
   cornerRadius?: number;
+  cornerRadii?: number[] | null;
   clip?: boolean;
   onTabSelected: (event: { nativeEvent: { index: number } }) => void;
   accentColor?: number | null;
@@ -37,19 +39,22 @@ export default function AndroidGlassTabs({
   accentColor,
   tintColor,
   fallbackColor,
+  cornerRadius = 999,
   children,
   style,
   ...rest
 }: AndroidGlassTabsProps) {
+  const corners = resolveCorners(cornerRadius);
   const tabs = React.Children.toArray(children).filter(React.isValidElement);
   const [ownIndex, setOwnIndex] = React.useState(0);
   return (
     <NativeAndroidGlassTabs
       accessibilityRole="tablist"
-      cornerRadius={999}
       // The pressed droplet swells past the bar.
       clip={false}
       {...rest}
+      cornerRadius={corners.cornerRadius}
+      cornerRadii={corners.cornerRadii}
       style={[styles.bar, style]}
       tabsCount={tabs.length}
       selectedIndex={selectedIndex ?? ownIndex}

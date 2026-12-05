@@ -92,7 +92,8 @@ Accepts every `View` prop plus:
 | Prop               | Type                   | Default            | Description                                                                                            |
 | ------------------ | ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
 | `backdropSource`   | `string`               | —                  | Name of the `GlassBackdropSource` behind the glass. Needed below SDK 37.2, ignored on newer devices.  |
-| `cornerRadius`     | `number`               | `0`                | Corner radius in dp. Use a large value (e.g. `999`) for a capsule.                                    |
+| `cornerRadius`     | `number \| CornerRadii` | `0`              | Corner radius in dp, or one per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`). Use a large value (e.g. `999`) for a capsule. |
+| `cornerCurve`      | `"continuous" \| "circular"` | `"continuous"` | iOS's smooth corners, or circular arcs (see _Corners_).                                             |
 | `glassEffectStyle` | `"regular" \| "clear"` | `"regular"`        | `regular` is frosted with a surface tint; `clear` is lightly blurred and keeps the backdrop visible.   |
 | `theme`            | `"light" \| "dark"`    | `"light"`          | Tint and fallback colours. Independent of the system theme.                                           |
 | `blurRadius`       | `number`               | from the style     | Blur in dp. Regular uses 5.2 on small glass and more on tall glass, like iOS; clear uses 2.5.        |
@@ -103,6 +104,24 @@ Accepts every `View` prop plus:
 | `onPress`          | `() => void`           | —                  | Fired when a press on an `interactive` glass ends inside it.                                           |
 
 Don't set `backgroundColor` on a glass view: it paints over the glass. Use `tintColor`.
+
+### Corners
+
+Corners are continuous by default, like iOS (`.continuous`, CALayer `cornerCurve`): the curve
+starts about 1.5 radii from the corner and eases into the edge, so there is no visible join where
+a circular arc meets a straight side. The glass, its clip, its shadow and its fallback surface all
+follow the same curve.
+
+```tsx
+<AndroidGlassView backdropSource="screen" cornerRadius={28} />                         // continuous
+<AndroidGlassView backdropSource="screen" cornerRadius={28} cornerCurve="circular" />  // circular arc
+<AndroidGlassView backdropSource="screen" cornerRadius={{ topLeft: 28, topRight: 28 }} />
+```
+
+Each corner is at most half the shorter side. A corner close to that (a capsule) has no room for
+the longer curve and eases back to a circle, as on iOS, so `cornerRadius={999}` is still a capsule.
+Below Android 11 the clip and shadow are a plain rounded rectangle; the glass itself needs
+Android 13. On iOS and web the fallback view uses `borderRadius` (and `borderCurve` on iOS).
 
 ## `AndroidGlassTabs`
 

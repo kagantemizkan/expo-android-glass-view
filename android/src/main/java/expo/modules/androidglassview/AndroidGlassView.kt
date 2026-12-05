@@ -9,7 +9,6 @@ import android.graphics.Path
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.util.Log
 import android.view.MotionEvent
@@ -55,6 +54,10 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
 
   // Public props, in dp where they are lengths.
   var cornerRadius: Float = 0f
+  /** Per-corner radii (tl, tr, br, bl); null: [cornerRadius] on all four. */
+  var cornerRadii: List<Float>? = null
+  /** iOS's continuous corners by default; lab effects stay circular (their shaders are). */
+  var cornerCurve: CornerCurve = CornerCurve.CONTINUOUS
   /** Blur under the glass; null: the style's. */
   var blurRadius: Float? = null
   /** iOS-like presets for blur, surface tint, lens and highlights. */
@@ -148,19 +151,46 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
    * the shader does it.
    */
   private var plainTint = 0
-  private val clipPath = Path()
+  /** The glass's corners at its current size (and the lab margin), rebuilt on every commit. */
+  private var shape: GlassShape = GlassShape.circular(0f, 0f, 0f)
+  /** [shape] traced over the glass (inside the lab margin), in view coordinates. */
+  private val shapePath = Path()
+
+  /** Corner radii in px (tl, tr, br, bl). */
+  private fun radiiPx(): FloatArray {
+    val list = cornerRadii
+    return FloatArray(4) { i -> (list?.getOrNull(i) ?: cornerRadius) * density }
+  }
+
+  private fun updateShape() {
+    val m = margin * density
+    val w = (width - 2 * m).coerceAtLeast(0f)
+    val h = (height - 2 * m).coerceAtLeast(0f)
+    shape = GlassShape.of(w, h, radiiPx(), if (labEffect == null) cornerCurve else CornerCurve.CIRCULAR)
+    shape.path(shapePath, m, m, w, h)
+  }
 
   init {
     outlineProvider = object : ViewOutlineProvider() {
       override fun getOutline(view: View, outline: Outline) {
-        val m = (margin * density).toInt()
-        outline.setRoundRect(m, m, view.width - m, view.height - m, cornerRadius * density)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          // Any path clips and casts a shadow from API 30.
+          outline.setPath(shapePath)
+        } else {
+          // Below 30 only a round rect clips: the closest one (the glass itself needs API 33).
+          val m = (margin * density).toInt()
+          outline.setRoundRect(
+            m, m, view.width - m, view.height - m,
+            radiiPx()[0].coerceAtMost(minOf(view.width, view.height) / 2f),
+          )
+        }
       }
     }
   }
 
   /** Applies all props at once; called after every prop update and on resize. */
   fun commit() {
+    updateShape()
     // Flat (no backdrop here): the fallback colour stands in for the glass.
     // The tint is part of the glass shader; as a background it only stands in where there is no
     // shader (effect "none") and in the lab's effects.
@@ -171,10 +201,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     }
     // Rounded like the glass: a view that does not clip to its outline (the tab bar, whose
     // droplet swells past it) would otherwise show a square surface.
-    background = if (surface == 0) null else GradientDrawable().apply {
-      setColor(surface)
-      cornerRadius = this@AndroidGlassView.cornerRadius * density
-    }
+    background = if (surface == 0) null else GlassShapeDrawable(surface) { shapePath }
     // iOS draws a soft shadow under regular glass.
     elevation = if (labEffect == null && glassEffectStyle == GlassEffectStyle.REGULAR) 6f * density else 0f
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -183,7 +210,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     }
     setWillNotDraw(false)
     invalidate()
-    clipToOutline = clip && (cornerRadius > 0f || margin > 0f)
+    clipToOutline = clip && (!shape.isRect || margin > 0f)
     invalidateOutline()
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -387,10 +414,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
 
     val save = canvas.save()
     // Only the glass: the margin is sampling room, and a plain blur also follows the corners.
-    val r = (cornerRadius * density).coerceAtMost(minOf(width, height) / 2f)
-    clipPath.reset()
-    clipPath.addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, Path.Direction.CW)
-    canvas.clipPath(clipPath)
+    canvas.clipPath(shapePath)
     canvas.translate(-m, -m)
     canvas.drawRenderNode(node)
     if (plainTint != 0) canvas.drawColor(plainTint)
@@ -485,9 +509,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     val color = strokeColor ?: return
     strokePaint.color = color
     strokePaint.strokeWidth = density
-    val inset = density / 2 + margin * density
-    val r = cornerRadius * density
-    canvas.drawRoundRect(inset, inset, width - inset, height - inset, r, r, strokePaint)
+    canvas.drawPath(shapePath, strokePaint)
   }
 
   private fun params(origin: Float = 0f) = EffectParams(
@@ -504,6 +526,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     offsetX = offsetX * density,
     offsetY = offsetY * density,
     cornerRadius = cornerRadius * density,
+    shape = shape,
     height = refractionHeight * density,
     amount = amount * density,
     width = width.toFloat(),

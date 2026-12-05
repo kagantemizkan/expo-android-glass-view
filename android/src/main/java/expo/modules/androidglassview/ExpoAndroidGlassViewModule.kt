@@ -75,6 +75,8 @@ class ExpoAndroidGlassViewModule : Module() {
 private inline fun <reified T : AndroidGlassView> ViewDefinitionBuilder<T>.glassProps() {
   // Public.
   Prop("cornerRadius") { view: T, value: Float? -> view.cornerRadius = value ?: 0f }
+  Prop("cornerRadii") { view: T, value: List<Float>? -> view.cornerRadii = value }
+  Prop("cornerCurve") { view: T, value: String? -> view.cornerCurve = CornerCurve.of(value) }
   Prop("blurRadius") { view: T, value: Float? -> view.blurRadius = value }
   Prop("glassEffectStyle") { view: T, value: String? -> view.glassEffectStyle = GlassEffectStyle.of(value) }
   Prop("refraction") { view: T, value: Boolean? -> view.refraction = value ?: true }
