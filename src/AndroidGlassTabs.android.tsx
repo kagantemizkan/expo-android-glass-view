@@ -2,13 +2,23 @@ import { requireNativeView } from 'expo';
 import * as React from 'react';
 import { processColor, StyleSheet, View } from 'react-native';
 
-import type { AndroidGlassTabsProps } from './AndroidGlassView.types';
+import type { AndroidGlassTabsProps, GlassTheme } from './AndroidGlassView.types';
+import { GlassAppearanceProvider, useGlassTheme } from './appearance';
 import { resolveCorners } from './corners';
 
 type NativeProps = Omit<
   AndroidGlassTabsProps,
-  'onTabSelected' | 'accentColor' | 'tintColor' | 'fallbackColor' | 'cornerRadius'
+  | 'onTabSelected'
+  | 'accentColor'
+  | 'tintColor'
+  | 'fallbackColor'
+  | 'cornerRadius'
+  | 'theme'
+  | 'onAppearanceChange'
 > & {
+  theme?: GlassTheme;
+  adaptive?: boolean;
+  onAppearanceChange?: ReturnType<typeof useGlassTheme>['onNativeAppearanceChange'];
   tabsCount: number;
   cornerRadius?: number;
   cornerRadii?: number[] | null;
@@ -40,11 +50,14 @@ export default function AndroidGlassTabs({
   tintColor,
   fallbackColor,
   cornerRadius = 999,
+  theme,
+  onAppearanceChange,
   children,
   style,
   ...rest
 }: AndroidGlassTabsProps) {
   const corners = resolveCorners(cornerRadius);
+  const glassTheme = useGlassTheme(theme, onAppearanceChange);
   const tabs = React.Children.toArray(children).filter(React.isValidElement);
   const [ownIndex, setOwnIndex] = React.useState(0);
   return (
@@ -55,6 +68,9 @@ export default function AndroidGlassTabs({
       {...rest}
       cornerRadius={corners.cornerRadius}
       cornerRadii={corners.cornerRadii}
+      theme={glassTheme.nativeTheme}
+      adaptive={glassTheme.adaptive}
+      onAppearanceChange={glassTheme.onNativeAppearanceChange}
       style={[styles.bar, style]}
       tabsCount={tabs.length}
       selectedIndex={selectedIndex ?? ownIndex}
@@ -72,7 +88,7 @@ export default function AndroidGlassTabs({
           pointerEvents="none"
           accessibilityRole="tab"
           accessibilityState={{ selected: index === (selectedIndex ?? ownIndex) }}>
-          {tab}
+          <GlassAppearanceProvider value={glassTheme.appearance}>{tab}</GlassAppearanceProvider>
         </View>
       ))}
     </NativeAndroidGlassTabs>

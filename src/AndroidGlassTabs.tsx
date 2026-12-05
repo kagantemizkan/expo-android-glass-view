@@ -2,15 +2,20 @@ import * as React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AndroidGlassTabsProps } from './AndroidGlassView.types';
+import { GlassAppearanceProvider, useGlassTheme } from './appearance';
 
 // iOS and web: a plain row of tabs with the same API; the selected one gets a faint pill.
 export default function AndroidGlassTabs({
   selectedIndex,
   onTabSelected,
   tintColor,
+  theme,
+  onAppearanceChange,
   children,
   style,
 }: AndroidGlassTabsProps) {
+  // No backdrop to measure here: `auto` follows the colour scheme, like `system`.
+  const { appearance } = useGlassTheme(theme === 'auto' ? 'system' : theme, onAppearanceChange);
   const tabs = React.Children.toArray(children).filter(React.isValidElement);
   const [ownIndex, setOwnIndex] = React.useState(0);
   const selected = selectedIndex ?? ownIndex;
@@ -26,7 +31,7 @@ export default function AndroidGlassTabs({
             setOwnIndex(index);
             onTabSelected?.(index);
           }}>
-          {tab}
+          <GlassAppearanceProvider value={appearance}>{tab}</GlassAppearanceProvider>
         </Pressable>
       ))}
     </View>

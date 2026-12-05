@@ -95,7 +95,8 @@ Accepts every `View` prop plus:
 | `cornerRadius`     | `number \| CornerRadii` | `0`              | Corner radius in dp, or one per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`). Use a large value (e.g. `999`) for a capsule. |
 | `cornerCurve`      | `"continuous" \| "circular"` | `"continuous"` | iOS's smooth corners, or circular arcs (see _Corners_).                                             |
 | `glassEffectStyle` | `"regular" \| "clear" \| "prominent"` | `"regular"` | `regular` is frosted with a surface tint; `clear` is lightly blurred and keeps the backdrop visible; `prominent` is filled with `tintColor` (see below). |
-| `theme`            | `"light" \| "dark"`    | `"light"`          | Tint and fallback colours. Independent of the system theme.                                           |
+| `theme`            | `"light" \| "dark" \| "system" \| "auto"` | `"light"` | Tint and fallback colours. `system` follows the app's colour scheme; `auto` follows what is behind the glass (see _Adaptive glass_). |
+| `onAppearanceChange` | `(appearance: "light" \| "dark") => void` | — | Fired when an `auto` glass changes look.                                                   |
 | `blurRadius`       | `number`               | from the style     | Blur in dp. Regular uses 5.2 on small glass and more on tall glass, like iOS; clear uses 2.5.        |
 | `refraction`       | `boolean`              | `true`             | The lens at the rim. `false` leaves blur and tint.                                                     |
 | `tintColor`        | `ColorValue`           | from style + theme | Surface colour; its alpha is how strongly it covers the backdrop.                                     |
@@ -104,6 +105,36 @@ Accepts every `View` prop plus:
 | `onPress`          | `() => void`           | —                  | Fired when a press on an `interactive` glass ends inside it.                                           |
 
 Don't set `backgroundColor` on a glass view: it paints over the glass. Use `tintColor`.
+
+### Adaptive glass
+
+With `theme="auto"` the glass does what iOS's does: over dark content it takes the dark look, over
+light content the light one, and it blends between them when the content behind it changes (a
+list scrolling under a tab bar). Content on the glass reads the current look with
+`useGlassAppearance()`:
+
+```tsx
+import { AndroidGlassView, useGlassAppearance } from 'expo-android-glass-view';
+
+function Label({ children }: { children: string }) {
+  const appearance = useGlassAppearance(); // 'light' | 'dark' (null outside a glass)
+  return <Text style={{ color: appearance === 'dark' ? '#fff' : '#000' }}>{children}</Text>;
+}
+
+<AndroidGlassView backdropSource="screen" theme="auto" cornerRadius={24}>
+  <Label>Follows the backdrop</Label>
+</AndroidGlassView>
+```
+
+- The glass measures its `backdropSource` (a small copy rendered off screen, at most four times a
+  second while something draws, and once more when it stops). So `auto` needs a source on every
+  Android version, also on 37.2+ where the glass itself does not.
+- It keeps its look until the content clearly changes (two thresholds), so it does not flicker over
+  mid-grey content.
+- Until the first measurement, without a source, below Android 10, and on iOS and web, `auto` is
+  `system`.
+
+`AndroidGlassTabs` takes `theme="auto"` too; its droplet and accent follow the look.
 
 ### Prominent glass
 
@@ -235,6 +266,16 @@ Marks the content that glass views show below SDK 37.2.
 
 Plus every `View` prop. One source can serve any number of glass views. A glass inside its own
 source would draw itself, so it shows nothing: keep glass views outside it.
+
+## `useGlassAppearance()`
+
+```ts
+const appearance = useGlassAppearance(); // 'light' | 'dark' | null
+```
+
+The look of the nearest glass view above the component (`AndroidGlassView` or a tab of
+`AndroidGlassTabs`): its fixed theme, the colour scheme for `system`, or the measured look for
+`auto`. Null outside a glass.
 
 ## `getBackdropInfo()`
 

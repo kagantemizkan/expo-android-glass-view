@@ -72,7 +72,7 @@ class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassV
     density = resources.displayMetrics.density,
     fill = { p ->
       val alpha = (255 * (0.10f * (1f - p) + 0.03f * p)).roundToInt().coerceIn(0, 255)
-      (alpha shl 24) or (theme.droplet and 0xFFFFFF)
+      (alpha shl 24) or (effectiveTheme.droplet and 0xFFFFFF)
     },
     shadow = false,
   )
@@ -319,7 +319,7 @@ class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassV
   }
 
   private fun drawAccentCopy(canvas: Canvas, cx: Float, cy: Float, progress: Float) {
-    tintPaint.colorFilter = PorterDuffColorFilter(accentColor ?: theme.accent, PorterDuff.Mode.SRC_IN)
+    tintPaint.colorFilter = PorterDuffColorFilter(accentColor ?: effectiveTheme.accent, PorterDuff.Mode.SRC_IN)
     val save = canvas.save()
     canvas.clipPath(clipPath)
     val magnify = 1f + 0.2f * progress

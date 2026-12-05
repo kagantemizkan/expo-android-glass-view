@@ -6,4 +6,5 @@ export { default as AndroidGlassToggle } from './AndroidGlassToggle';
 export { default as AndroidGlassSlider } from './AndroidGlassSlider';
 export { default as GlassBackdropSource } from './GlassBackdropSource';
 export { default as getBackdropInfo } from './getBackdropInfo';
+export { useGlassAppearance } from './appearance';
 export * from './AndroidGlassView.types';

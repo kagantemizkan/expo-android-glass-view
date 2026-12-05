@@ -189,14 +189,20 @@ internal class SourceBackdrop(
     return true
   }
 
-  /** Draws the source into [canvas] (a recording canvas), view-local. False when there is none. */
-  fun draw(canvas: Canvas): Boolean {
+  /**
+   * Draws the source into [canvas] (a recording canvas), view-local. False when there is none.
+   * [track]: remember the position, so the pre-draw check knows the glass is up to date (false
+   * for a drawing that is not the glass's own, like the brightness probe).
+   */
+  fun draw(canvas: Canvas, track: Boolean = true): Boolean {
     val src = source ?: return false
     val captured = src.captureNode ?: return false
     val (x, y) = offset(src)
-    lastX = x
-    lastY = y
-    view.matrix.getValues(lastMatrix)
+    if (track) {
+      lastX = x
+      lastY = y
+      view.matrix.getValues(lastMatrix)
+    }
     val save = canvas.save()
     // The canvas this lands on is transformed by the view's matrix; undo it.
     if (view.matrix.invert(inverse)) canvas.concat(inverse)

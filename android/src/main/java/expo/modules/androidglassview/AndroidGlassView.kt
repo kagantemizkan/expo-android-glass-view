@@ -14,6 +14,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.ViewTreeObserver
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
@@ -51,6 +52,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
 
   private val onBackdropStatus by EventDispatcher<Map<String, Any?>>()
   private val onPress by EventDispatcher<Map<String, Any?>>()
+  private val onAppearanceChange by EventDispatcher<Map<String, Any?>>()
 
   // Public props, in dp where they are lengths.
   var cornerRadius: Float = 0f
@@ -67,7 +69,13 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   var tintColor: Int? = null
   /** Shown instead of the glass where there is no backdrop (flat mode). Null: the theme's. */
   var fallbackColor: Int? = null
+  /** The requested theme; with [adaptive], where it starts (and stays without a backdrop to measure). */
   var theme: GlassTheme = GlassTheme.LIGHT
+  /**
+   * `theme="auto"`: light over dark content and dark over light, measured from the backdrop
+   * source behind the glass (see [BackdropLuminance]).
+   */
+  var adaptive: Boolean = false
 
   // Lab props (the example's backdrop lab; not part of the public JS API).
   /** Overrides the effect derived from the public props (e.g. "agsl-invert"). */
@@ -116,18 +124,150 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
    * about the same width at every size).
    */
   private fun styleUniforms(): Map<String, Float> {
-    val tint = glassEffectStyle.surface(tintColor, theme, heightDp)
+    val tint = surfaceTint()
     val band = if (height > 0) {
       mapOf("lensRefraction" to (glassEffectStyle.lensBand * density / height).coerceIn(0.02f, 0.5f))
     } else {
       emptyMap()
     }
-    return glassEffectStyle.uniforms(theme, heightDp) + band + mapOf(
+    return blendedLook() + band + mapOf(
       "tintR" to Color.red(tint) / 255f,
       "tintG" to Color.green(tint) / 255f,
       "tintB" to Color.blue(tint) / 255f,
       "tintA" to Color.alpha(tint) / 255f,
     )
+  }
+
+  // --- Appearance: light or dark look, blended while it changes ---
+
+  /** 0: the light look, 1: the dark look; springs between them when the appearance flips. */
+  private val darkness = Spring(dampingRatio = 1f, stiffness = 120f, threshold = 0.002f)
+  private var appearanceSettled = false
+  private val appearanceLoop = FrameLoop { seconds ->
+    darkness.step(seconds)
+    refreshLook()
+    !darkness.isAtRest
+  }
+
+  /** The measured appearance with [adaptive] (true: dark); null until a measurement came back. */
+  private var measuredDark: Boolean? = null
+
+  /** The theme the discrete colours follow (the tab bar's droplet and accent, the fallback). */
+  internal val effectiveTheme: GlassTheme
+    get() = if (darkness.value > 0.5f) GlassTheme.DARK else GlassTheme.LIGHT
+
+  private fun targetDark(): Boolean = (if (adaptive) measuredDark else null) ?: (theme == GlassTheme.DARK)
+
+  /** Moves the look towards [targetDark]: at once before the first frame, else animated. */
+  private fun retargetAppearance() {
+    val target = if (targetDark()) 1f else 0f
+    if (!appearanceSettled || width == 0) {
+      darkness.snapTo(target)
+      return
+    }
+    if (darkness.target == target && darkness.isAtRest) return
+    darkness.target = target
+    appearanceLoop.start()
+  }
+
+  /** The style's shader values between its light and dark looks. */
+  private fun blendedLook(): Map<String, Float> {
+    val d = darkness.value
+    val light = glassEffectStyle.uniforms(GlassTheme.LIGHT, heightDp)
+    if (d <= 0f) return light
+    val dark = glassEffectStyle.uniforms(GlassTheme.DARK, heightDp)
+    if (d >= 1f) return dark
+    return (light.keys + dark.keys).associateWith { key ->
+      val a = light[key] ?: LiquidGlassShader.DEFAULTS[key] ?: 0f
+      val b = dark[key] ?: LiquidGlassShader.DEFAULTS[key] ?: 0f
+      a + (b - a) * d
+    }
+  }
+
+  /** The surface colour between the light and dark looks. */
+  private fun surfaceTint(): Int {
+    val light = glassEffectStyle.surface(tintColor, GlassTheme.LIGHT, heightDp)
+    val dark = glassEffectStyle.surface(tintColor, GlassTheme.DARK, heightDp)
+    return lerpColor(light, dark, darkness.value)
+  }
+
+  /** Re-applies everything that depends on the look (one animation frame of a change). */
+  private fun refreshLook() {
+    updateSurface()
+    try {
+      if (width > 0 && height > 0) applyBackdrop()
+    } catch (t: Throwable) {
+      Log.w(TAG, "appearance frame failed", t)
+    }
+    invalidate()
+  }
+
+  // Measuring the backdrop for `theme="auto"`: at most every SAMPLE_INTERVAL_MS while something
+  // in the window draws (a list scrolling behind the glass), and once more after it stops.
+  private var samplePending = false
+  private var lastSampleAt = 0L
+  private val sampleRunnable = Runnable { sample() }
+  private val drawListener = ViewTreeObserver.OnDrawListener { scheduleSample() }
+  private var drawListenerAdded = false
+
+  private fun updateSampling() {
+    val want = adaptive && isAttachedToWindow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    if (want && !drawListenerAdded) {
+      viewTreeObserver.addOnDrawListener(drawListener)
+      drawListenerAdded = true
+      scheduleSample()
+    } else if (!want && drawListenerAdded) {
+      viewTreeObserver.removeOnDrawListener(drawListener)
+      drawListenerAdded = false
+    }
+    if (!want) {
+      removeCallbacks(sampleRunnable)
+      samplePending = false
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) BackdropLuminance.cancel(onLuminance)
+    }
+    if (!adaptive) measuredDark = null
+  }
+
+  private fun scheduleSample() {
+    if (samplePending) return
+    samplePending = true
+    val wait = (lastSampleAt + SAMPLE_INTERVAL_MS - System.currentTimeMillis()).coerceAtLeast(0L)
+    // The trailing sample after the last frame comes from the next draw scheduling this again.
+    postDelayed(sampleRunnable, wait + SAMPLE_SETTLE_MS)
+  }
+
+  private fun sample() {
+    samplePending = false
+    if (!adaptive || !isAttachedToWindow || width == 0 || height == 0) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    lastSampleAt = System.currentTimeMillis()
+    val w = width.toFloat()
+    val h = height.toFloat()
+    BackdropLuminance.measure(
+      draw = { canvas ->
+        canvas.scale(BackdropLuminance.SIZE / w, BackdropLuminance.SIZE / h)
+        canvas.clipRect(0f, 0f, w, h)
+        sourceBackdrop.draw(canvas, track = false)
+      },
+      onResult = onLuminance,
+    )
+  }
+
+  /** iOS keeps a look until the content clearly changes: two thresholds, so it doesn't flicker. */
+  private val onLuminance: (Float?) -> Unit = { luma ->
+    if (luma != null && adaptive) {
+      val dark = when (measuredDark) {
+        null -> luma < LUMA_SPLIT
+        true -> luma < LUMA_TO_LIGHT
+        false -> luma < LUMA_TO_DARK
+      }
+      // Dark content behind the glass: the dark look.
+      if (dark != measuredDark) {
+        measuredDark = dark
+        retargetAppearance()
+        onAppearanceChange(mapOf("appearance" to if (dark) "dark" else "light", "luminance" to luma))
+      }
+    }
   }
 
   private val press = PressInteraction(onFrame = ::onPressFrame)
@@ -191,22 +331,9 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   /** Applies all props at once; called after every prop update and on resize. */
   fun commit() {
     updateShape()
-    // Flat (no backdrop here): the fallback colour stands in for the glass.
-    // The tint is part of the glass shader; as a background it only stands in where there is no
-    // shader (effect "none") and in the lab's effects.
-    val surface = when {
-      mode == BackdropMode.FLAT && effect != "none" -> fallbackColor ?: if (labEffect == null && glassEffectStyle == GlassEffectStyle.PROMINENT) {
-        // No backdrop to show through: the solid colour, like a filled button.
-        (tintColor ?: theme.accent).withAlpha(255)
-      } else {
-        theme.fallback
-      }
-      labEffect != null || effect == "none" -> tintColor ?: 0
-      else -> 0
-    }
-    // Rounded like the glass: a view that does not clip to its outline (the tab bar, whose
-    // droplet swells past it) would otherwise show a square surface.
-    background = if (surface == 0) null else GlassShapeDrawable(surface) { shapePath }
+    retargetAppearance()
+    updateSampling()
+    updateSurface()
     // iOS draws a soft shadow under regular and prominent glass.
     elevation = if (labEffect == null && glassEffectStyle != GlassEffectStyle.CLEAR) 6f * density else 0f
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -232,6 +359,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     if (!interactive) resetPress()
 
     if (width == 0 || height == 0) return // shaders need the size; onSizeChanged commits again
+    appearanceSettled = true
 
     var applied = false
     var error: String? = null
@@ -256,6 +384,34 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
         "height" to height,
       )
     )
+  }
+
+  /**
+   * The background: where there is no backdrop (flat), the fallback colour stands in for the
+   * glass. The tint is part of the glass shader; as a background it only stands in where there is
+   * no shader (effect "none") and in the lab's effects.
+   */
+  private fun updateSurface() {
+    val surface = when {
+      mode == BackdropMode.FLAT && effect != "none" -> fallbackColor ?: if (labEffect == null && glassEffectStyle == GlassEffectStyle.PROMINENT) {
+        // No backdrop to show through: the solid colour, like a filled button.
+        (tintColor ?: effectiveTheme.accent).withAlpha(255)
+      } else {
+        lerpColor(GlassTheme.LIGHT.fallback, GlassTheme.DARK.fallback, darkness.value)
+      }
+      labEffect != null || effect == "none" -> tintColor ?: 0
+      else -> 0
+    }
+    // Rounded like the glass: a view that does not clip to its outline (the tab bar, whose
+    // droplet swells past it) would otherwise show a square surface.
+    val current = background as? GlassShapeDrawable
+    if (surface == 0) {
+      background = null
+    } else if (current != null) {
+      current.color = surface
+    } else {
+      background = GlassShapeDrawable(surface) { shapePath }
+    }
   }
 
   /** How this glass gets its backdrop right now. */
@@ -293,7 +449,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
    */
   private fun buildCaptureEffects() {
     val shaderRuns = effect.startsWith("liquid") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    plainTint = if (labEffect == null && !shaderRuns) glassEffectStyle.surface(tintColor, theme, heightDp) else 0
+    plainTint = if (labEffect == null && !shaderRuns) surfaceTint() else 0
     val chain = effect == "liquid-blur" || effect == "blur"
     val radius = effectiveBlur * density
     // HWUI turns a blur radius r into sigma 0.57735 r + 0.5.
@@ -429,6 +585,7 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
     sourceBackdrop.attach()
+    updateSampling()
   }
 
   // --- Press interaction (Kyant's LiquidButton) ---
@@ -492,7 +649,15 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
 
   override fun onDetachedFromWindow() {
     press.stop()
+    appearanceLoop.stop()
     sourceBackdrop.detach()
+    if (drawListenerAdded) {
+      viewTreeObserver.removeOnDrawListener(drawListener)
+      drawListenerAdded = false
+    }
+    removeCallbacks(sampleRunnable)
+    samplePending = false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) BackdropLuminance.cancel(onLuminance)
     super.onDetachedFromWindow()
   }
 
@@ -549,6 +714,15 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
     const val MIN_SMALL_SIGMA = 2f
     const val MIN_DOWNSAMPLE_SIGMA = 6f
     const val MAX_BLUR_SCALE = 4
+    const val SAMPLE_INTERVAL_MS = 250L
+    /** Waits a moment after a frame, so a scroll's last frame is the one measured. */
+    const val SAMPLE_SETTLE_MS = 50L
+    // Luma of the content behind the glass (0..1): below LUMA_TO_DARK the dark look, above
+    // LUMA_TO_LIGHT the light one, in between the current one stays; the first measurement
+    // splits at LUMA_SPLIT.
+    const val LUMA_TO_DARK = 0.38f
+    const val LUMA_TO_LIGHT = 0.55f
+    const val LUMA_SPLIT = 0.46f
     val BLURRING_EFFECTS = setOf(
       "blur", "blur-input", "blur-saturate", "lens-blur", "liquid-blur", "blur-then-shift", "lens-blur-open",
     )
@@ -710,10 +884,6 @@ enum class GlassEffectStyle(
     private const val LARGE_FROM = 64f
     private const val LARGE_TO = 88f
 
-    private fun lerpColor(a: Int, b: Int, t: Float): Int {
-      fun ch(shift: Int) = ((a ushr shift and 0xFF) + ((b ushr shift and 0xFF) - (a ushr shift and 0xFF)) * t).roundToInt()
-      return (ch(24) shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
-    }
   }
 }
 
@@ -721,6 +891,14 @@ enum class GlassEffectStyle(
 private const val PROMINENT_FILL = 0xD9
 
 private fun Int.withAlpha(alpha: Int): Int = (alpha.coerceIn(0, 255) shl 24) or (this and 0xFFFFFF)
+
+/** [a] to [b] by [t] (0..1), channel by channel. */
+internal fun lerpColor(a: Int, b: Int, t: Float): Int {
+  if (t <= 0f) return a
+  if (t >= 1f) return b
+  fun ch(shift: Int) = ((a ushr shift and 0xFF) + ((b ushr shift and 0xFF) - (a ushr shift and 0xFF)) * t).roundToInt()
+  return (ch(24) shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+}
 
 /** A style's look on tall glass (see [GlassEffectStyle]). */
 class LargeLook(

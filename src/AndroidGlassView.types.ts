@@ -4,6 +4,19 @@ import type { ColorValue, ViewProps } from 'react-native';
 /** Default colours of the glass components. Default `light`, independent of the system theme. */
 export type GlassTheme = 'light' | 'dark';
 
+/** The look a glass shows right now; see `useGlassAppearance`. */
+export type GlassAppearance = 'light' | 'dark';
+
+/**
+ * The theme of a glass view:
+ * - `light` / `dark`: fixed.
+ * - `system`: follows the app's colour scheme (`useColorScheme`).
+ * - `auto`: like iOS, follows what is behind the glass: dark over dark content, light over light
+ *   content. Android measures the `backdropSource` (on every Android version, including 37.2+
+ *   where the glass itself does not need it); without one, and on iOS and web, it is `system`.
+ */
+export type GlassViewTheme = GlassTheme | 'system' | 'auto';
+
 /**
  * Glass presets matching iOS 26 Liquid Glass (and expo-glass-effect's `glassEffectStyle`):
  * - `regular`: frosted, a surface tint that adapts to what is behind, a soft shadow.
@@ -61,10 +74,16 @@ export type AndroidGlassViewProps = ViewProps & {
    * Android 17 QPR (SDK 37.2) without a `backdropSource`. Default from `theme`.
    */
   fallbackColor?: ColorValue;
-  theme?: GlassTheme;
+  /** Default `light`. */
+  theme?: GlassViewTheme;
+  /**
+   * Fired when an `auto` glass changes look (Android, once it has measured the backdrop). Its
+   * children can read the look with `useGlassAppearance()` instead.
+   */
+  onAppearanceChange?: (appearance: GlassAppearance) => void;
   /**
    * Name of the `GlassBackdropSource` behind this glass. Needed below SDK 37.2, where the platform
-   * does not supply the backdrop; ignored where it does.
+   * does not supply the backdrop; ignored there except by `theme="auto"`, which measures it.
    */
   backdropSource?: string;
   /**

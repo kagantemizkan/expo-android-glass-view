@@ -23,7 +23,7 @@ class ExpoAndroidGlassViewModule : Module() {
 
     View(AndroidGlassView::class) {
       Name("AndroidGlassView")
-      Events("onBackdropStatus", "onPress")
+      Events("onBackdropStatus", "onPress", "onAppearanceChange")
       glassProps<AndroidGlassView>()
       Prop("interactive") { view: AndroidGlassView, value: Boolean? -> view.interactive = value ?: false }
       OnViewDidUpdateProps { view: AndroidGlassView -> view.commit() }
@@ -31,7 +31,7 @@ class ExpoAndroidGlassViewModule : Module() {
 
     View(AndroidGlassTabs::class) {
       Name("AndroidGlassTabs")
-      Events("onBackdropStatus", "onTabSelected")
+      Events("onBackdropStatus", "onTabSelected", "onAppearanceChange")
       glassProps<AndroidGlassTabs>()
       Prop("tabsCount") { view: AndroidGlassTabs, value: Int? -> view.tabsCount = value ?: 0 }
       Prop("selectedIndex") { view: AndroidGlassTabs, value: Int? -> view.setSelectedIndex(value ?: 0) }
@@ -83,6 +83,7 @@ private inline fun <reified T : AndroidGlassView> ViewDefinitionBuilder<T>.glass
   Prop("tintColor") { view: T, value: Int? -> view.tintColor = value }
   Prop("fallbackColor") { view: T, value: Int? -> view.fallbackColor = value }
   Prop("theme") { view: T, value: String? -> view.theme = GlassTheme.of(value) }
+  Prop("adaptive") { view: T, value: Boolean? -> view.adaptive = value ?: false }
   Prop("backdropSource") { view: T, value: String? -> view.backdropSource = value }
   // Lab only (the example's backdrop lab).
   Prop("effect") { view: T, value: String? -> view.labEffect = value }

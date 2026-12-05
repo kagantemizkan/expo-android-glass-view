@@ -16,6 +16,14 @@ internal class GlassShapeDrawable(color: Int, private val path: () -> Path) : Dr
 
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
+  var color: Int
+    get() = paint.color
+    set(value) {
+      if (paint.color == value) return
+      paint.color = value
+      invalidateSelf()
+    }
+
   override fun draw(canvas: Canvas) {
     canvas.drawPath(path(), paint)
   }

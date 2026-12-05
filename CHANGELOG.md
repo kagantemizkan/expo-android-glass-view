@@ -13,10 +13,20 @@
   (the theme's accent by default) at 85%, with the regular lens, a brighter rim and a shadow.
   Without a backdrop it is a solid fill of the colour.
 
+- `theme="auto"`: like iOS, the glass takes the dark look over dark content and the light one
+  over light content, measured from its `backdropSource` off screen (at most four times a second
+  while something draws) and blended over about a third of a second. Two thresholds keep it from
+  flickering. Tab bars follow it with their droplet and accent.
+- `theme="system"`: follows the app's colour scheme.
+- `onAppearanceChange` and `useGlassAppearance()`, so content on the glass can switch between
+  dark and light text.
+
 ### Changed
 
 - **Visible:** rounded glass now has continuous corners by default. Pass
   `cornerCurve="circular"` for the 2.0 look.
+- A change of `theme` (including `system` following the colour scheme) now blends between the
+  looks instead of switching in one frame.
 
 ## 2.0.1 — 2026-12-01
 
