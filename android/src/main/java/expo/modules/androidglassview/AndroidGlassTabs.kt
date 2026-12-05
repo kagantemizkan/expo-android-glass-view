@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
  * tab; a vertical drag selects nothing; a cancelled gesture returns to the selected tab.
  * Left-to-right only for now.
  */
-class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassView(context, appContext) {
+open class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassView(context, appContext) {
 
   private val onTabSelected by EventDispatcher<Map<String, Any?>>()
 
@@ -49,7 +49,30 @@ class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassV
   private var currentIndex = 0
 
   private val density = resources.displayMetrics.density
-  private val padding = PADDING_DP * density
+  private val padding: Float get() = paddingDp * density
+
+  // What a subclass (the segmented control) changes. Getters without fields: they are read while
+  // this class is constructed, before a subclass's own fields exist.
+  /** Space between the bar's edge and the droplet, in dp. */
+  protected open val paddingDp: Float get() = PADDING_DP
+  /** How far the pressed droplet swells. */
+  protected open val pressedScale: Float get() = PRESSED_SCALE
+  /** How much wider the bar grows while the droplet is pressed, in dp. */
+  protected open val barSwellDp: Float get() = 16f
+  /** The droplet's surface by press progress (0..1). */
+  protected open fun dropletFill(progress: Float): Int {
+    // LiquidBottomTabs' droplet surface: black (dark theme: white) 10% at rest, 3% while pressed.
+    val alpha = (255 * (0.10f * (1f - progress) + 0.03f * progress)).roundToInt().coerceIn(0, 255)
+    return (alpha shl 24) or (effectiveTheme.droplet and 0xFFFFFF)
+  }
+  protected open val dropletShadow: Boolean get() = false
+  /** The colour of the selected tab's copy under the droplet; null: its own colours. */
+  protected open val selectionTint: Int? get() = accentColor ?: effectiveTheme.accent
+  /**
+   * The tabs are drawn over the droplet, fading out while it is pressed (an opaque thumb would hide
+   * them otherwise); else only the copy under the droplet shows through it.
+   */
+  protected open val contentOverDroplet: Boolean get() = false
   private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
   // DampedDragAnimation's springs.
@@ -67,14 +90,10 @@ class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassV
 
   private val loop = FrameLoop(::onFrame)
 
-  // LiquidBottomTabs' droplet surface: black (dark theme: white) 10% at rest, 3% while pressed.
   private val droplet = GlassThumb(
     density = resources.displayMetrics.density,
-    fill = { p ->
-      val alpha = (255 * (0.10f * (1f - p) + 0.03f * p)).roundToInt().coerceIn(0, 255)
-      (alpha shl 24) or (effectiveTheme.droplet and 0xFFFFFF)
-    },
-    shadow = false,
+    fill = { p -> dropletFill(p) },
+    shadow = dropletShadow,
   )
   private val tintPaint = Paint()
   private val dropletRect = RectF()
@@ -118,8 +137,8 @@ class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassV
 
   private fun press() {
     pressProgress.target = 1f
-    scaleXSpring.target = PRESSED_SCALE
-    scaleYSpring.target = PRESSED_SCALE
+    scaleXSpring.target = pressedScale
+    scaleYSpring.target = pressedScale
     releasePending = false
     loop.start()
   }
@@ -176,7 +195,7 @@ class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassV
     scaleYSpring.step(seconds)
 
     // LiquidBottomTabs: the bar swells by 16dp in width while the droplet is pressed.
-    val barScale = if (width > 0) 1f + 16f * density / width * pressProgress.value else 1f
+    val barScale = if (width > 0) 1f + barSwellDp * density / width * pressProgress.value else 1f
     scaleX = barScale
     scaleY = barScale
     try {
@@ -316,10 +335,18 @@ class AndroidGlassTabs(context: Context, appContext: AppContext) : AndroidGlassV
         null
       }
     droplet.draw(canvas, cx, cy, w, h, progress, sx, sy, under)
+
+    // An opaque thumb: the selected segment again on top, fading while the lens takes over.
+    if (contentOverDroplet) {
+      val alpha = (255 * (1f - progress)).roundToInt().coerceIn(0, 255)
+      if (alpha > 0) drawAccentCopy(canvas, cx, cy, progress, alpha)
+    }
   }
 
-  private fun drawAccentCopy(canvas: Canvas, cx: Float, cy: Float, progress: Float) {
-    tintPaint.colorFilter = PorterDuffColorFilter(accentColor ?: effectiveTheme.accent, PorterDuff.Mode.SRC_IN)
+  private fun drawAccentCopy(canvas: Canvas, cx: Float, cy: Float, progress: Float, alpha: Int = 255) {
+    val tint = selectionTint
+    tintPaint.colorFilter = tint?.let { PorterDuffColorFilter(it, PorterDuff.Mode.SRC_IN) }
+    tintPaint.alpha = alpha
     val save = canvas.save()
     canvas.clipPath(clipPath)
     val magnify = 1f + 0.2f * progress

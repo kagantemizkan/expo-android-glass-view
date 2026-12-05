@@ -15,6 +15,7 @@ On older devices, the glass draws the content you mark with `GlassBackdropSource
 import {
   AndroidGlassView,
   AndroidGlassTabs,
+  AndroidGlassSegmentedControl,
   AndroidGlassToggle,
   AndroidGlassSlider,
   GlassBackdropSource,
@@ -210,6 +211,38 @@ Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`,
 
 The bar is a 64dp capsule with a 4dp inset by default. The pressed droplet swells past the bar,
 so leave a little room around it.
+
+## `AndroidGlassSegmentedControl`
+
+A glass segmented control, like iOS 26's: a glass track with an opaque thumb (white, dark grey in
+the dark look) under the selected segment. Tap a segment, drag the thumb or scrub across; while
+pressed, the thumb turns into a glass lens that magnifies the segment under it.
+
+```tsx
+const [unit, setUnit] = useState(0);
+
+<AndroidGlassSegmentedControl
+  backdropSource="screen"
+  values={['Day', 'Week', 'Month']}
+  selectedIndex={unit}
+  onSegmentSelected={setUnit}
+/>
+```
+
+For icons or custom content, pass one child per segment instead of `values` (read the look with
+`useGlassAppearance()` to colour it).
+
+Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`, plus:
+
+| Prop                | Type                      | Default | Description                                                         |
+| ------------------- | ------------------------- | ------- | ------------------------------------------------------------------- |
+| `values`            | `string[]`                | —       | Segment labels (13pt, black on light glass, white on dark).         |
+| `selectedIndex`     | `number`                  | —       | The selected segment. Without it, the control keeps its own.        |
+| `onSegmentSelected` | `(index: number) => void` | —       | Fired when the user taps a segment or drops the thumb on one.       |
+| `accentColor`       | `ColorValue`              | —       | Colour the selected segment's content takes. Default: its own.      |
+
+It is 36dp tall with a 2dp inset by default; segments share the width equally. The pressed thumb
+swells a little past the track, so leave a few dp around it.
 
 ## `AndroidGlassToggle`
 

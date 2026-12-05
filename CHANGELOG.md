@@ -21,6 +21,10 @@
 - `onAppearanceChange` and `useGlassAppearance()`, so content on the glass can switch between
   dark and light text.
 
+- `AndroidGlassSegmentedControl`: iOS 26's segmented control on the tab bar's mechanics: a glass
+  track, an opaque thumb with a soft shadow that turns into a glass lens while pressed, tap / drag /
+  scrub. Segments from `values` or as children.
+
 ### Changed
 
 - **Visible:** rounded glass now has continuous corners by default. Pass

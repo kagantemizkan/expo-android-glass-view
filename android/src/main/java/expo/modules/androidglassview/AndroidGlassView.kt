@@ -741,9 +741,11 @@ enum class GlassTheme(
   val track: Int,
   /** The tab bar's droplet at rest (pressed: 3% of the same colour). */
   val droplet: Int,
+  /** The segmented control's thumb at rest (iOS: white, dark grey in dark mode). */
+  val segmentThumb: Int,
 ) {
-  LIGHT(0xCCF2F2F7.toInt(), 0xFF0088FF.toInt(), 0xFF34C759.toInt(), 0x33787878, 0xFF000000.toInt()),
-  DARK(0xCC1C1C1E.toInt(), 0xFF0091FF.toInt(), 0xFF30D158.toInt(), 0x5C787880, 0xFFFFFFFF.toInt());
+  LIGHT(0xCCF2F2F7.toInt(), 0xFF0088FF.toInt(), 0xFF34C759.toInt(), 0x33787878, 0xFF000000.toInt(), 0xFFFFFFFF.toInt()),
+  DARK(0xCC1C1C1E.toInt(), 0xFF0091FF.toInt(), 0xFF30D158.toInt(), 0x5C787880, 0xFFFFFFFF.toInt(), 0xFF636366.toInt());
 
   companion object {
     fun of(name: String?) = if (name == "dark") DARK else LIGHT

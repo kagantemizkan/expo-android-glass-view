@@ -109,6 +109,22 @@ export type AndroidGlassTabsProps = Omit<
   children?: React.ReactNode;
 };
 
+export type AndroidGlassSegmentedControlProps = Omit<
+  AndroidGlassViewProps,
+  'interactive' | 'onPress' | 'children'
+> & {
+  /** Segment labels. Ignored when `children` are given. */
+  values?: string[];
+  /** The selected segment. Without it, the control keeps the user's selection. */
+  selectedIndex?: number;
+  /** Fired when the user taps a segment or drops the thumb on one. */
+  onSegmentSelected?: (index: number) => void;
+  /** Colour the selected segment's content takes. Default: its own colour. */
+  accentColor?: ColorValue;
+  /** One child per segment, instead of `values`; segments get equal widths. */
+  children?: React.ReactNode;
+};
+
 export type AndroidGlassToggleProps = ViewProps & {
   value?: boolean;
   onValueChange?: (value: boolean) => void;

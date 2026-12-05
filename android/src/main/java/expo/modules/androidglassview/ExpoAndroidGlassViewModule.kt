@@ -39,6 +39,16 @@ class ExpoAndroidGlassViewModule : Module() {
       OnViewDidUpdateProps { view: AndroidGlassTabs -> view.commit() }
     }
 
+    View(AndroidGlassSegmentedControl::class) {
+      Name("AndroidGlassSegmentedControl")
+      Events("onBackdropStatus", "onTabSelected", "onAppearanceChange")
+      glassProps<AndroidGlassSegmentedControl>()
+      Prop("tabsCount") { view: AndroidGlassSegmentedControl, value: Int? -> view.tabsCount = value ?: 0 }
+      Prop("selectedIndex") { view: AndroidGlassSegmentedControl, value: Int? -> view.setSelectedIndex(value ?: 0) }
+      Prop("accentColor") { view: AndroidGlassSegmentedControl, value: Int? -> view.accentColor = value }
+      OnViewDidUpdateProps { view: AndroidGlassSegmentedControl -> view.commit() }
+    }
+
     View(GlassBackdropSource::class) {
       Name("GlassBackdropSource")
       Prop("name") { view: GlassBackdropSource, value: String? -> view.sourceName = value }
