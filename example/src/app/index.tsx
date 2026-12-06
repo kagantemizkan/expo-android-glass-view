@@ -12,6 +12,7 @@ const COMPONENTS: { href: Href; name: string; about: string }[] = [
   { href: '/segmented', name: 'Segmented control', about: 'AndroidGlassSegmentedControl' },
   { href: '/tab-bar', name: 'Tab bar', about: 'GlassTabBar for expo-router' },
   { href: '/container', name: 'Container', about: 'Glass that melts together' },
+  { href: '/morph', name: 'Morph', about: 'glassEffectId: grow out, melt back' },
   { href: '/alert', name: 'Alert', about: 'showGlassAlert' },
   { href: '/adaptive', name: 'Auto theme', about: 'Light or dark by what is behind' },
 ];

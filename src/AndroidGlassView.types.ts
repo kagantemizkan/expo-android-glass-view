@@ -95,11 +95,17 @@ export type AndroidGlassViewProps = ViewProps & {
   onPress?: () => void;
   /** How strongly a press lights up an `interactive` glass, 0..1. Default 1. Android only. */
   pressHighlight?: number;
+  /**
+   * Inside an `AndroidGlassContainer`, like iOS's `glassEffectID`: added later, the glass grows out
+   * of its nearest neighbour; removed, it melts into its nearest neighbour; moved by layout, it
+   * flows to its new place. Meanwhile it swells a little and its content blurs. Android only.
+   */
+  glassEffectId?: string;
 };
 
 export type AndroidGlassTabsProps = Omit<
   AndroidGlassViewProps,
-  'interactive' | 'onPress' | 'children'
+  'interactive' | 'onPress' | 'children' | 'pressHighlight' | 'glassEffectId'
 > & {
   /** The selected tab. Without it, the bar keeps the user's selection. */
   selectedIndex?: number;
@@ -151,7 +157,7 @@ export type AndroidGlassContainerProps = ViewProps &
 
 export type AndroidGlassSegmentedControlProps = Omit<
   AndroidGlassViewProps,
-  'interactive' | 'onPress' | 'children'
+  'interactive' | 'onPress' | 'children' | 'pressHighlight' | 'glassEffectId'
 > & {
   /** Segment labels. Ignored when `children` are given. */
   values?: string[];

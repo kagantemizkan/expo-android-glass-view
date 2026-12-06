@@ -219,7 +219,36 @@ inside give their shapes and keep their content and presses; their own look prop
 | --------- | -------- | ------- | ------------------------------------------------------------------------------------ |
 | `spacing` | `number` | `0`     | dp, iOS's `spacing`: glass views join when the gap between them is under half of it. |
 
-- Up to 8 glass views per container; each uses its largest corner on all four.
+### Morphing
+
+Give a glass view inside a container a `glassEffectId`, like iOS's `glassEffectID`, and it morphs:
+added later, it grows out of its nearest neighbour; removed, it melts into its nearest neighbour;
+moved by layout, it flows to its new place. Meanwhile the glass swells a little and its content
+blurs, as on iOS 26 (timing and shapes measured against a `glassEffectID` split and merge).
+
+```tsx
+<AndroidGlassContainer
+  backdropSource="screen"
+  spacing={40}
+  style={{ flexDirection: 'row', gap: 40 }}>
+  <AndroidGlassView glassEffectId="pencil" cornerRadius={999} style={{ width: 64, height: 64 }}>
+    <Ionicons name="pencil" size={28} color="#fff" />
+  </AndroidGlassView>
+  {erasing ? (
+    <AndroidGlassView glassEffectId="eraser" cornerRadius={999} style={{ width: 64, height: 64 }}>
+      <Ionicons name="bandage" size={28} color="#fff" />
+    </AndroidGlassView>
+  ) : null}
+</AndroidGlassContainer>
+```
+
+- A removed glass stays on screen until it has melted; only its direct children keep drawing
+  (deeper views are gone as React removes them).
+- Glass views that are there when the container first draws don't morph in.
+- Android only; on iOS use `glassEffectID` (expo-glass-effect, SwiftUI).
+
+- Up to 8 glass views per container (a glass melting away counts); each uses its largest corner on
+  all four.
 - Only `AndroidGlassView`s join (at any depth inside); tab bars, segmented controls, toggles and
   sliders draw their own glass. Containers don't nest.
 - The shadow is drawn inside the container: leave about 40dp around the glass views (or make the

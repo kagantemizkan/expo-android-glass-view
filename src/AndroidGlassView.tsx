@@ -16,6 +16,7 @@ export default function AndroidGlassView({
   interactive,
   onPress,
   pressHighlight: _pressHighlight,
+  glassEffectId: _glassEffectId,
   style,
   children,
   ...rest

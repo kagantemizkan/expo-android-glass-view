@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 — 2026-12-06
+
+### Added
+
+- Morphing glass, like iOS's `glassEffectID`: a glass view in an `AndroidGlassContainer` with a
+  `glassEffectId` grows out of its nearest neighbour when added, melts into it when removed and
+  flows to its new place when layout moves it, swelling a little with its content blurred.
+
 ## 2.1.0 — 2026-12-05
 
 ### Added
