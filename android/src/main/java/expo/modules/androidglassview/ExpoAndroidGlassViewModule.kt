@@ -27,6 +27,7 @@ class ExpoAndroidGlassViewModule : Module() {
       glassProps<AndroidGlassView>()
       Prop("interactive") { view: AndroidGlassView, value: Boolean? -> view.interactive = value ?: false }
       Prop("pressHighlight") { view: AndroidGlassView, value: Float? -> view.pressHighlight = (value ?: 1f).coerceIn(0f, 1f) }
+      Prop("glassEffectId") { view: AndroidGlassView, value: String? -> view.glassEffectId = value }
       OnViewDidUpdateProps { view: AndroidGlassView -> view.commit() }
     }
 

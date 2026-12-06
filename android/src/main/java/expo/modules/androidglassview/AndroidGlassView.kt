@@ -92,6 +92,9 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   var margin: Float = 0f
   var uniforms: Map<String, Float> = emptyMap()
   var interactive: Boolean = false
+  /** In an AndroidGlassContainer: morph like iOS's glassEffectID when added, removed or moved. */
+  var glassEffectId: String? = null
+
   /** How strongly a press lights the glass up (0..1). */
   var pressHighlight: Float = 1f
   var backdropSource: String?
@@ -488,6 +491,14 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
       if (p is AndroidGlassContainer) {
         memberOf = p
         p.addMember(this)
+        // A glass that morphs stays on screen when React removes it, until it melted into a
+        // neighbour: its parent keeps drawing it (a view transition) until finishLeaving().
+        if (glassEffectId != null && morphParent == null) {
+          (parent as? android.view.ViewGroup)?.let {
+            it.startViewTransition(this)
+            morphParent = it
+          }
+        }
         commit()
         return
       }
@@ -496,8 +507,78 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   }
 
   private fun leaveContainer() {
+    if (heldCheckPosted) {
+      heldCheckPosted = false
+      removeHeldCheck()
+    }
+    releaseHeldChildren()
     memberOf?.removeMember(this)
     memberOf = null
+    morphParent?.endViewTransition(this)
+    morphParent = null
+  }
+
+  /** The parent that keeps drawing this glass after React removed it, while it melts away. */
+  internal var morphParent: android.view.ViewGroup? = null
+    private set
+
+  /**
+   * React removed it but its old parent still draws it (view transition): it is melting away.
+   * The parent keeps `parent` set while transitioning, so look at its children.
+   */
+  internal val isLeaving: Boolean
+    get() = morphParent?.let { it.indexOfChild(this) < 0 } ?: false
+
+  /** Melted (or nothing to melt into): the old parent lets go and the glass detaches. */
+  internal fun finishLeaving() {
+    releaseHeldChildren()
+    val parent = morphParent ?: return
+    morphParent = null
+    parent.endViewTransition(this)
+  }
+
+  // React removes a deleted view's children too. A glass that may melt away keeps drawing its
+  // removed children (a view transition) until the frame is drawn: if the glass itself is leaving,
+  // until it melted; otherwise they go before anything is drawn.
+  private val heldChildren = ArrayList<View>()
+  private var heldCheckPosted = false
+  private val heldCheck = android.view.ViewTreeObserver.OnPreDrawListener {
+    heldCheckPosted = false
+    removeHeldCheck()
+    if (!isLeaving) releaseHeldChildren()
+    true
+  }
+
+  private fun removeHeldCheck() {
+    val observer = viewTreeObserver
+    if (observer.isAlive) observer.removeOnPreDrawListener(heldCheck)
+  }
+
+  override fun removeViewAt(index: Int) {
+    holdOnRemove(getChildAt(index))
+    super.removeViewAt(index)
+  }
+
+  override fun removeView(view: View?) {
+    holdOnRemove(view)
+    super.removeView(view)
+  }
+
+  private fun holdOnRemove(child: View?) {
+    if (child == null || glassEffectId == null || memberOf == null || !isAttachedToWindow) return
+    startViewTransition(child)
+    heldChildren.add(child)
+    if (!heldCheckPosted) {
+      heldCheckPosted = true
+      viewTreeObserver.addOnPreDrawListener(heldCheck)
+    }
+  }
+
+  private fun releaseHeldChildren() {
+    if (heldChildren.isEmpty()) return
+    val held = heldChildren.toList()
+    heldChildren.clear()
+    for (child in held) endViewTransition(child)
   }
 
   /** This glass's corner for the container's shader: the largest corner's extent and exponent. */
