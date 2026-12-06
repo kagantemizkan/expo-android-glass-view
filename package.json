@@ -1,6 +1,6 @@
 {
   "name": "expo-android-glass-view",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "iOS 26 Liquid Glass for React Native on Android: glass views, a tab bar, a toggle and a slider",
   "main": "build/index.js",
   "types": "build/index.d.ts",
