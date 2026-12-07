@@ -1,0 +1,14 @@
+---
+title: Performance
+description: "What the glass costs and how it keeps the cost down."
+---
+
+- Nothing redraws while nothing moves.
+- Frosted glass blurs a quarter-size copy of its backdrop and scales it back up: a blurred image
+  loses nothing at the lower resolution. Clear glass keeps the full size, because its lens
+  magnifies detail at the rim.
+- In the flat interior of the glass, the shader takes one sample instead of four.
+- Shaders are compiled once and reused.
+
+Glass costs GPU time on every frame where what is behind it changes, for example during a fast
+scroll. On low-end devices, keep the number of glass views on screen moderate.

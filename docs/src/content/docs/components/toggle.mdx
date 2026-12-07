@@ -1,0 +1,22 @@
+---
+title: Toggle
+description: "AndroidGlassToggle, an iOS 26 switch with a glass thumb."
+---
+
+import Demo from '../../../components/Demo.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<Demo src="toggle.mp4" alt="AndroidGlassToggle switching on and off" />
+
+```tsx
+<AndroidGlassToggle backdropSource="screen" value={on} onValueChange={setOn} />
+```
+
+| Prop             | Type                       | Default      | Description                                            |
+| ---------------- | -------------------------- | ------------ | ------------------------------------------------------ |
+| `value`          | `boolean`                  | `false`      | Controlled value.                                      |
+| `onValueChange`  | `(value: boolean) => void` | —            | Fired on a tap, or when a drag ends on the other side. |
+| `theme`          | `"light" \| "dark"`        | `"light"`    | Default colours.                                       |
+| `accentColor`    | `ColorValue`               | iOS green    | Track colour when on.                                  |
+| `trackColor`     | `ColorValue`               | from `theme` | Track colour when off.                                 |
+| `backdropSource` | `string`                   | —            | What the pressed thumb's lens bends, below SDK 37.2.   |

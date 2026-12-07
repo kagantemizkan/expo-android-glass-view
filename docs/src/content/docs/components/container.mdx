@@ -1,0 +1,54 @@
+---
+title: Container
+description: "AndroidGlassContainer, glass views that melt together like liquid."
+---
+
+import Demo from '../../../components/Demo.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<Demo src="container.mp4" alt="Dragging a glass circle into others: they melt together and pull apart" />
+
+iOS's `GlassEffectContainer`: the glass views inside it are drawn as one glass, and where two come
+close they melt together like liquid. As on iOS, two glass views start reaching for each other
+within `spacing` and join when the gap between them is under half of it: first as an X at that
+gap, then through a neck that widens as they come closer. Move them apart (with an animation, a
+drag, a press that swells an `interactive` glass) and they pull apart again. The shapes were
+measured against iOS 26 at several spacings, gaps and sizes, and the merged glass casts iOS's soft
+shadow (13%, blurred 16.5dp, 8dp down).
+
+```tsx
+<AndroidGlassContainer
+  backdropSource="screen"
+  spacing={16}
+  style={{ flexDirection: 'row', gap: 8 }}>
+  <AndroidGlassView cornerRadius={999} interactive onPress={undo} style={{ width: 48, height: 48 }}>
+    <Ionicons name="arrow-undo" size={22} />
+  </AndroidGlassView>
+  <AndroidGlassView cornerRadius={999} interactive onPress={redo} style={{ width: 48, height: 48 }}>
+    <Ionicons name="arrow-redo" size={22} />
+  </AndroidGlassView>
+</AndroidGlassContainer>
+```
+
+The look is the container's: it takes `glassEffectStyle`, `blurRadius`, `tintColor`, `theme`
+(glass views inside without a `theme` of their own follow it) and `backdropSource`. The glass views
+inside give their shapes and keep their content and presses; their own look props are not used.
+
+| Prop      | Type     | Default | Description                                                                          |
+| --------- | -------- | ------- | ------------------------------------------------------------------------------------ |
+| `spacing` | `number` | `0`     | dp, iOS's `spacing`: glass views join when the gap between them is under half of it. |
+
+## Notes
+
+- Up to 8 glass views per container (a glass melting away counts); each uses its largest corner on
+  all four.
+- Only `AndroidGlassView`s join (at any depth inside); tab bars, segmented controls, toggles and
+  sliders draw their own glass. Containers don't nest.
+- The shadow is drawn inside the container: leave about 40dp around the glass views (or make the
+  container fill the screen) so it isn't cut off. Clear glass casts none.
+- Above a spacing of about the glass views' size, the reach is a little wider than iOS's (a smooth
+  join is kept over an exact one).
+- Where there is no backdrop (see [Platforms](/expo-android-glass-view/introduction/#platforms)), each glass view shows its own fallback.
+- On iOS and web it is a plain view.
+
+For glass that grows out of and melts into its neighbours when added or removed, see [Morphing](/expo-android-glass-view/components/morphing/).

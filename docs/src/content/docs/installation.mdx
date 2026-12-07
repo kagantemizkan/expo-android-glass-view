@@ -1,0 +1,33 @@
+---
+title: Installation
+description: "Add the package and put your first glass on screen."
+---
+
+```sh
+npx expo install expo-android-glass-view
+npx expo run:android
+```
+
+For bare React Native apps, [install Expo Modules](https://docs.expo.dev/bare/installing-expo-modules/) first.
+
+## Quick start
+
+Wrap what sits behind the glass in a `GlassBackdropSource`, give it a name, and point the glass
+at that name. Put the glass next to the source, on top of it, never inside it.
+
+```tsx
+import { AndroidGlassView, GlassBackdropSource } from 'expo-android-glass-view';
+
+<View style={{ flex: 1 }}>
+  <GlassBackdropSource name="screen" style={StyleSheet.absoluteFill}>
+    <ScrollView>{/* photos, lists, anything */}</ScrollView>
+  </GlassBackdropSource>
+
+  <AndroidGlassView backdropSource="screen" cornerRadius={24} style={{ padding: 20 }}>
+    <Text>On glass</Text>
+  </AndroidGlassView>
+</View>;
+```
+
+On SDK 37.2 and newer, `backdropSource` is ignored and the glass sees the whole screen. Below
+that, a glass without a source shows `fallbackColor`.

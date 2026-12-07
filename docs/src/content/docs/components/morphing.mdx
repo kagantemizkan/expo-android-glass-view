@@ -1,0 +1,35 @@
+---
+title: Morphing
+description: "glassEffectId, glass that grows out of and melts into its neighbours, like iOS glassEffectID."
+---
+
+import Demo from '../../../components/Demo.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<Demo src="morph.mp4" alt="A second glass circle grows out of the first, then melts back into it" />
+
+Give a glass view inside a container a `glassEffectId`, like iOS's `glassEffectID`, and it morphs:
+added later, it grows out of its nearest neighbour; removed, it melts into its nearest neighbour;
+moved by layout, it flows to its new place. Meanwhile the glass swells a little and its content
+blurs, as on iOS 26 (timing and shapes measured against a `glassEffectID` split and merge).
+
+```tsx
+<AndroidGlassContainer
+  backdropSource="screen"
+  spacing={40}
+  style={{ flexDirection: 'row', gap: 40 }}>
+  <AndroidGlassView glassEffectId="pencil" cornerRadius={999} style={{ width: 64, height: 64 }}>
+    <Ionicons name="pencil" size={28} color="#fff" />
+  </AndroidGlassView>
+  {erasing ? (
+    <AndroidGlassView glassEffectId="eraser" cornerRadius={999} style={{ width: 64, height: 64 }}>
+      <Ionicons name="bandage" size={28} color="#fff" />
+    </AndroidGlassView>
+  ) : null}
+</AndroidGlassContainer>
+```
+
+- A removed glass stays on screen until it has melted; only its direct children keep drawing
+  (deeper views are gone as React removes them).
+- Glass views that are there when the container first draws don't morph in.
+- Android only; on iOS use `glassEffectID` (expo-glass-effect, SwiftUI).

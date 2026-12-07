@@ -1,0 +1,31 @@
+---
+title: How it works
+description: "How the glass gets the pixels behind it and draws itself."
+---
+
+- **SDK 37.2 and newer:** each glass view gets a `RenderEffect` through
+  `View.setBackdropRenderEffect`, and the system runs it on the pixels behind the view.
+- **API 33 up to SDK 37.2:** `GlassBackdropSource` records its children into a `RenderNode` each
+  time it draws. That node references the children's display lists rather than copying pixels,
+  so a scrolling list or an animation behind the glass shows up without being recorded again.
+  Each glass view draws the part of that node under itself into a node of its own and puts the
+  effect on it.
+- **The glass:** a blur, then an AGSL port of
+  [arya3d/liquid-glass-webgpu](https://github.com/arya3d/liquid-glass-webgpu): the lens at the
+  rim (a reflection across the glass's height, like a cylinder), a small colour split,
+  saturation, the surface tint, a rim ring and Fresnel light. The presets were fitted to iOS 26
+  pixels over the same backdrops.
+- **Press:** `interactive` glass, the toggle and slider thumbs and the tab droplet follow the
+  press behaviour of Kyant's LiquidButton and DampedDragAnimation: they swell, stretch in the
+  direction of travel and settle with a spring.
+
+## Credits and licenses
+
+- The glass shader is ported from
+  [arya3d/liquid-glass-webgpu](https://github.com/arya3d/liquid-glass-webgpu) (MIT).
+- The press, drag and droplet behaviour follows the Backdrop Catalog sample components of
+  [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache 2.0).
+
+See [THIRD_PARTY_NOTICES.md](https://github.com/kagantemizkan/expo-android-glass-view/blob/main/THIRD_PARTY_NOTICES.md). This package is licensed under Apache 2.0.
+
+Android is a trademark of Google LLC. This project is not affiliated with or endorsed by Google.

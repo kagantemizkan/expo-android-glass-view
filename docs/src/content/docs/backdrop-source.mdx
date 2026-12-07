@@ -1,0 +1,30 @@
+---
+title: Backdrop source
+description: "GlassBackdropSource marks what glass shows below SDK 37.2."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`GlassBackdropSource` marks the content that glass views show below SDK 37.2.
+
+```tsx
+<GlassBackdropSource name="screen" style={StyleSheet.absoluteFill}>
+  <ScrollView>{/* … */}</ScrollView>
+</GlassBackdropSource>
+
+<AndroidGlassView backdropSource="screen" cornerRadius={24} />
+```
+
+| Prop   | Type     | Description                                   |
+| ------ | -------- | --------------------------------------------- |
+| `name` | `string` | The name glass views use in `backdropSource`. |
+
+Plus every `View` prop. One source can serve any number of glass views.
+
+<Aside type="caution">
+  A glass inside its own source would draw itself, so it shows nothing: keep glass views outside
+  it.
+</Aside>
+
+`theme="auto"` measures the source on every Android version, also on 37.2+ where the glass
+itself does not need it.

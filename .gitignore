@@ -62,3 +62,6 @@ example/*
 example/assets/*
 !example/assets/gallery/
 dist/
+
+# Docs site
+docs/.astro/

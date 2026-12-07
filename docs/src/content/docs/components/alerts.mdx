@@ -1,0 +1,61 @@
+---
+title: Alerts
+description: "showGlassAlert and GlassAlert, iOS 26 alerts on glass."
+---
+
+import Demo from '../../../components/Demo.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<Demo src="alert.mp4" alt="A glass alert: the card stretches towards the finger while a button is held" />
+
+iOS 26's alert: a glass card over a dimmed screen, two capsule buttons side by side (more stack).
+Like iOS, the whole card swells and stretches towards the finger while a button is held, the held
+button lights up, and the card turns light or dark by what is behind it.
+
+React Native's `Modal` is a window of its own, which glass can't see through, so the alerts are
+drawn in the app's window by a host. Put it around the app, inside your providers and outside the
+navigator:
+
+```tsx
+import { GlassAlertHost, showGlassAlert } from 'expo-android-glass-view';
+
+export default function App() {
+  return (
+    <GlassAlertHost>
+      <Navigation />
+    </GlassAlertHost>
+  );
+}
+
+showGlassAlert('Explore new tools that will let your apps flourish.', undefined, [
+  { text: 'Cancel', style: 'cancel' },
+  { text: 'Accept', onPress: accept },
+]);
+```
+
+`showGlassAlert(title, message?, buttons?, options?)` takes `Alert.alert`'s arguments. On iOS,
+whose system alert is Liquid Glass already, and when no host is mounted, it calls `Alert.alert`.
+Alerts queue: the next one opens when the current one closes. A button closes the alert, then
+runs its `onPress`.
+
+| Button field  | Type                                     | Description                                                                                              |
+| ------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `text`        | `string`                                 | Default `"OK"`.                                                                                          |
+| `onPress`     | `() => void`                             | Runs after the alert closed.                                                                             |
+| `style`       | `"default" \| "cancel" \| "destructive"` | `cancel` is also Android's back button; `destructive` is red.                                            |
+| `isPreferred` | `boolean`                                | The main action, filled with the accent colour (red when `destructive`). The others are grey, as on iOS. |
+
+| Option       | Type             | Description                                                      |
+| ------------ | ---------------- | ---------------------------------------------------------------- |
+| `cancelable` | `boolean`        | Back closes an alert that has no `cancel` button. Default false. |
+| `onDismiss`  | `() => void`     | Fired when back closed it that way.                              |
+| `theme`      | `GlassViewTheme` | Default: the host's `theme` (`"auto"` unless set).               |
+
+`<GlassAlert visible title message buttons onRequestClose theme />` is the declarative form,
+controlled like `Modal`: its buttons don't close it, set `visible` to false in their `onPress`;
+`onRequestClose` is Android's back when there is no `cancel` button. Inside a host it shows there
+(on iOS too, with the plain fallback card); without one it opens a `Modal`, where the glass has
+nothing behind it and shows its plain colour below SDK 37.2.
+
+The host is a `GlassBackdropSource` named `GLASS_ALERT_SOURCE`, so the card shows the app below
+SDK 37.2. While an alert is open, screen readers stay in it.

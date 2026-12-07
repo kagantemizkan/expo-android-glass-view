@@ -1,0 +1,120 @@
+---
+title: Glass view
+description: "AndroidGlassView, the glass surface: regular, clear and prominent, pressable, adaptive."
+---
+
+import Demo from '../../../components/Demo.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<Demo src="glass.mp4" alt="A glass card over colour dots switching between regular, clear and prominent" />
+
+A container: its children draw on top of the glass and stay fully interactive.
+
+```tsx
+<AndroidGlassView backdropSource="screen" cornerRadius={999} style={{ padding: 16 }}>
+  <Text>Capsule</Text>
+</AndroidGlassView>
+
+<AndroidGlassView backdropSource="screen" glassEffectStyle="clear" theme="dark" />
+
+<AndroidGlassView backdropSource="screen" interactive onPress={save} cornerRadius={999}>
+  <Text>Save</Text>
+</AndroidGlassView>
+```
+
+Accepts every `View` prop plus:
+
+| Prop                 | Type                                      | Default            | Description                                                                                                                                              |
+| -------------------- | ----------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backdropSource`     | `string`                                  | —                  | Name of the `GlassBackdropSource` behind the glass. Needed below SDK 37.2, ignored on newer devices.                                                     |
+| `cornerRadius`       | `number \| CornerRadii`                   | `0`                | Corner radius in dp, or one per corner (`{ topLeft, topRight, bottomRight, bottomLeft }`). Use a large value (e.g. `999`) for a capsule.                 |
+| `cornerCurve`        | `"continuous" \| "circular"`              | `"continuous"`     | iOS's smooth corners, or circular arcs (see [Corners](#corners)).                                                                                                  |
+| `glassEffectStyle`   | `"regular" \| "clear" \| "prominent"`     | `"regular"`        | `regular` is frosted with a surface tint; `clear` is lightly blurred and keeps the backdrop visible; `prominent` is filled with `tintColor` (see below). |
+| `theme`              | `"light" \| "dark" \| "system" \| "auto"` | `"light"`          | Tint and fallback colours. `system` follows the app's colour scheme; `auto` follows what is behind the glass (see [Adaptive glass](#adaptive-glass)).                     |
+| `onAppearanceChange` | `(appearance: "light" \| "dark") => void` | —                  | Fired when an `auto` glass changes look.                                                                                                                 |
+| `blurRadius`         | `number`                                  | from the style     | Blur in dp. Regular uses 5.2 on small glass and more on tall glass, like iOS; clear uses 2.5.                                                            |
+| `refraction`         | `boolean`                                 | `true`             | The lens at the rim. `false` leaves blur and tint.                                                                                                       |
+| `tintColor`          | `ColorValue`                              | from style + theme | Surface colour; its alpha is how strongly it covers the backdrop.                                                                                        |
+| `fallbackColor`      | `ColorValue`                              | from `theme`       | Shown where there is no backdrop (see [Platforms](/expo-android-glass-view/introduction/#platforms)).                                                                                                      |
+| `interactive`        | `boolean`                                 | `false`            | Pressable glass: it swells, leans towards the finger, lights up under it and springs back on release.                                                    |
+| `onPress`            | `() => void`                              | —                  | Fired when a press on an `interactive` glass ends inside it.                                                                                             |
+| `pressHighlight`     | `number`                                  | `1`                | How strongly a press lights up an `interactive` glass, 0–1. The glass also follows touches its children take (a button on a card). Android only.         |
+
+<Aside type="caution">Don't set `backgroundColor` on a glass view: it paints over the glass. Use `tintColor`.</Aside>
+
+## Adaptive glass
+
+With `theme="auto"` the glass does what iOS's does: over dark content it takes the dark look, over
+light content the light one, and it blends between them when the content behind it changes (a
+list scrolling under a tab bar). Content on the glass reads the current look with
+`useGlassAppearance()`:
+
+```tsx
+import { AndroidGlassView, useGlassAppearance } from 'expo-android-glass-view';
+
+function Label({ children }: { children: string }) {
+  const appearance = useGlassAppearance(); // 'light' | 'dark' (null outside a glass)
+  return <Text style={{ color: appearance === 'dark' ? '#fff' : '#000' }}>{children}</Text>;
+}
+
+<AndroidGlassView backdropSource="screen" theme="auto" cornerRadius={24}>
+  <Label>Follows the backdrop</Label>
+</AndroidGlassView>;
+```
+
+- The glass measures its `backdropSource` (a small copy rendered off screen, at most four times a
+  second while something draws, and once more when it stops). So `auto` needs a source on every
+  Android version, also on 37.2+ where the glass itself does not.
+- It keeps its look until the content clearly changes (two thresholds), so it does not flicker over
+  mid-grey content.
+- Until the first measurement, without a source, below Android 10, and on iOS and web, `auto` is
+  `system`.
+
+`AndroidGlassTabs` takes `theme="auto"` too; its droplet and accent follow the look.
+
+## Prominent glass
+
+iOS's `.glassProminent`, for the main action on a screen: the glass filled with `tintColor` (the
+theme's accent blue by default), the backdrop faint behind it, with the same lens, rim and press as
+the other styles. Put white content on it.
+
+```tsx
+<AndroidGlassView
+  backdropSource="screen"
+  glassEffectStyle="prominent"
+  tintColor="#FF3B30"
+  interactive
+  onPress={save}
+  cornerRadius={999}
+  style={{ paddingHorizontal: 24, paddingVertical: 14 }}>
+  <Text style={{ color: '#fff' }}>Save</Text>
+</AndroidGlassView>
+```
+
+The tint covers 85% of the backdrop at full alpha. Where there is no backdrop (see [Platforms](/expo-android-glass-view/introduction/#platforms)),
+it is a solid fill of the colour.
+
+## Corners
+
+Corners are continuous by default, like iOS (`.continuous`, CALayer `cornerCurve`): the curve
+starts about 1.5 radii from the corner and eases into the edge, so there is no visible join where
+a circular arc meets a straight side. The glass, its clip, its shadow and its fallback surface all
+follow the same curve.
+
+```tsx
+<AndroidGlassView backdropSource="screen" cornerRadius={28} />                         // continuous
+<AndroidGlassView backdropSource="screen" cornerRadius={28} cornerCurve="circular" />  // circular arc
+<AndroidGlassView backdropSource="screen" cornerRadius={{ topLeft: 28, topRight: 28 }} />
+```
+
+Each corner is at most half the shorter side. A corner close to that (a capsule) has no room for
+the longer curve and eases back to a circle, as on iOS, so `cornerRadius={999}` is still a capsule.
+Below Android 11 the clip and shadow are a plain rounded rectangle; the glass itself needs
+Android 13. On iOS and web the fallback view uses `borderRadius` (and `borderCurve` on iOS).
+
+## Pressable glass
+
+With `interactive`, the glass is a button: it swells, leans and stretches towards the finger,
+lights up under it and springs back on release. `onPress` fires when the press ends inside it.
+
+<Demo src="button.mp4" alt="Interactive glass buttons swelling and stretching under the finger" />

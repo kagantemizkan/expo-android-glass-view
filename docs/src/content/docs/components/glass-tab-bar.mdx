@@ -1,0 +1,33 @@
+---
+title: Tab bar for navigation
+description: "GlassTabBar, a ready glass tab bar for React Navigation and expo-router."
+---
+
+A ready tab bar for React Navigation's bottom tabs and expo-router's `Tabs`, with minimizing on
+scroll built in. It reads each route's standard options: `tabBarIcon`, `tabBarLabel` (or `title`),
+`tabBarActiveTintColor` / `tabBarInactiveTintColor`, `tabBarBadge`, `tabBarAccessibilityLabel`,
+`tabBarButtonTestID`. Routes hidden with `tabBarItemStyle: { display: 'none' }` (expo-router's
+`href: null`) are left out, and `tabPress` listeners can still prevent a switch.
+
+```tsx
+import { GlassTabBar, GlassTabBarScreen } from 'expo-android-glass-view';
+import { Tabs } from 'expo-router';
+
+export default function Layout() {
+  return (
+    <Tabs
+      tabBar={(props) => <GlassTabBar {...props} theme="auto" />}
+      // What the glass shows below SDK 37.2 (and what theme="auto" measures).
+      screenLayout={({ children }) => <GlassTabBarScreen>{children}</GlassTabBarScreen>}>
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color, size }) => /* … */ }} />
+    </Tabs>
+  );
+}
+```
+
+The bar floats over the screens, 16dp from the sides and `GLASS_TAB_BAR_BOTTOM_GAP` above the
+bottom inset. Give scrolling content `GLASS_TAB_BAR_HEIGHT + GLASS_TAB_BAR_BOTTOM_GAP` plus the
+bottom inset of bottom padding, and `onScroll={useGlassTabBarScrollHandler()}` to minimize it.
+Options: `theme`, `glassEffectStyle`, `tintColor`, `accessory` / `onAccessoryPress` /
+`accessoryAccessibilityLabel`, `backdropSource` (default `GLASS_TAB_BAR_SOURCE`),
+`minimizeOnScroll` (default true) and `style`. Long presses are not reported.

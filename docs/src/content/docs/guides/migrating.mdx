@@ -1,0 +1,16 @@
+---
+title: Migrating from 1.x
+description: "What changed in 2.0 and what replaces the 1.x APIs."
+---
+
+| 1.x                                                                                                                                             | 2.0                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Glass sees the window without setup                                                                                                             | Below SDK 37.2, wrap the content in `GlassBackdropSource` and set `backdropSource`               |
+| `AndroidGlassButton`                                                                                                                            | `AndroidGlassView` with `interactive` and `onPress`, its content as children                     |
+| `AndroidGlassBottomTabs` + `AndroidGlassTab`                                                                                                    | `AndroidGlassTabs` with plain views as tabs                                                      |
+| `AndroidGlassMenu`, `AndroidGlassMenuProvider`                                                                                                  | Removed: use a JS menu or the platform menu                                                      |
+| `MinimizeOnScrollProvider` and its hooks                                                                                                        | Removed                                                                                          |
+| `blurGradient`, `refractionHeight`, `refractionAmount`, `chromaticAberration`, `depthEffect`, `vibrancy`, `highlight`, `shadow`, `surfaceColor` | Replaced by `glassEffectStyle` (`regular` / `clear`), `refraction`, `blurRadius` and `tintColor` |
+
+2.0 has no Jetpack Compose dependency. Rebuild the Android app or development client after
+upgrading.

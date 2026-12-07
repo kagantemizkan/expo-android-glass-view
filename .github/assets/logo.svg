@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="114" fill="#F2F6F3"/><circle cx="200" cy="196" r="118" fill="#3DDC84"/><defs>
+ <clipPath id="rc"><rect x="176" y="176" width="236" height="236" rx="86"/></clipPath>
+ <filter id="rb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+ <filter id="re" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14.1"/></filter>
+ <linearGradient id="rr" x1="0.1" y1="0" x2="0.9" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.25"/>
+  <stop offset="0.7" stop-color="#fff" stop-opacity="0.1"/><stop offset="1" stop-color="#fff" stop-opacity="0.8"/>
+ </linearGradient>
+ <radialGradient id="rh" cx="0.32" cy="0.12" r="0.7"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <filter id="rs" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.16"/></filter>
+</defs>
+<g filter="url(#rs)"><g clip-path="url(#rc)">
+ <g filter="url(#rb)" transform="translate(294 294) scale(1.12) translate(-294 -294)"><rect width="512" height="512" rx="114" fill="#F2F6F3"/><circle cx="200" cy="196" r="118" fill="#3DDC84"/></g>
+ <rect x="176" y="176" width="236" height="236" rx="86" fill="rgba(255,255,255,0.22)"/>
+ <g filter="url(#re)"><rect x="176" y="176" width="236" height="236" rx="86" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="22"/></g>
+ <rect x="176" y="176" width="236" height="236" rx="86" fill="url(#rh)"/>
+</g></g>
+<rect x="176" y="176" width="236" height="236" rx="86" fill="none" stroke="url(#rr)" stroke-width="3.5"/></svg>
