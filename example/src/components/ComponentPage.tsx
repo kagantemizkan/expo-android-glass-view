@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Photos } from '../lab/demo';
+import Dots from './Dots';
 
 /** The backdrop source every component page puts its glass on. */
 export const PAGE_SOURCE = 'page';
@@ -47,7 +47,7 @@ export function BackHeader({
 }
 
 /**
- * One component on its own: photos to scroll behind it, a back button, the name, the component
+ * One component on its own: bright dots to scroll behind it, a back button, the name, the component
  * in the middle and one line on what to try.
  */
 export default function ComponentPage({
@@ -58,16 +58,16 @@ export default function ComponentPage({
 }: {
   title: string;
   hint: string;
-  /** What scrolls behind the glass. Default: photos. */
+  /** What scrolls behind the glass. Default: bright dots. */
   background?: ReactNode;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <GlassBackdropSource name={PAGE_SOURCE} style={styles.fill}>
-        {background ?? <Photos />}
+        {background ?? <Dots />}
       </GlassBackdropSource>
 
       <BackHeader title={title} source={PAGE_SOURCE} />
@@ -83,7 +83,8 @@ export default function ComponentPage({
   );
 }
 
-const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 } as const;
+// Text over the dots: dark, with a soft white halo so it reads over a colour.
+const shadow = { textShadowColor: 'rgba(255,255,255,0.9)', textShadowRadius: 8 } as const;
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
@@ -97,9 +98,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#fff', fontSize: 22, fontWeight: '700', ...shadow },
+  title: { color: '#111', fontSize: 22, fontWeight: '700', ...shadow },
   right: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rightLabel: { color: '#fff', fontSize: 15, fontWeight: '600', ...shadow },
+  rightLabel: { color: '#111', fontSize: 15, fontWeight: '600', ...shadow },
   stage: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     textAlign: 'center',
-    color: '#fff',
+    color: '#111',
     fontSize: 15,
     fontWeight: '600',
     ...shadow,

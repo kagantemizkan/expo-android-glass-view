@@ -6,15 +6,16 @@ import {
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Photos, demoStyles } from './demo';
+import Dots from '../components/Dots';
+import { demoStyles } from './demo';
 
-/** A tab's photos: scroll down to minimize the bar, up (or to the top) to expand it. */
+/** A tab's dots: scroll down to minimize the bar, up (or to the top) to expand it. */
 export default function TabScreen(_props: { title: string }) {
   const insets = useSafeAreaInsets();
   const onScroll = useGlassTabBarScrollHandler();
   return (
     <View style={demoStyles.root}>
-      <Photos
+      <Dots
         onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{

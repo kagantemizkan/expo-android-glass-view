@@ -1,0 +1,14 @@
+---
+title: useGlassAppearance
+description: "The look (light or dark) of the nearest glass."
+---
+
+```ts
+const appearance = useGlassAppearance(); // 'light' | 'dark' | null
+```
+
+The look of the nearest glass view above the component (`AndroidGlassView` or a tab of
+`AndroidGlassTabs`): its fixed theme, the colour scheme for `system`, or the measured look for
+`auto`. Null outside a glass.
+
+See [Adaptive glass](/expo-android-glass-view/components/glass-view/#adaptive-glass).

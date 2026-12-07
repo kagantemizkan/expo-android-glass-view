@@ -1,0 +1,11 @@
+---
+title: getBackdropInfo
+description: "Whether the platform supplies the backdrop."
+---
+
+```ts
+const { supported, sdkFull } = getBackdropInfo();
+```
+
+`supported` is true where the platform supplies the backdrop (SDK 37.2+); `sdkFull` is the
+Android version, e.g. `"36.0"`. On iOS and web, `supported` is false.

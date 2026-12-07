@@ -1,0 +1,41 @@
+---
+title: Glass for Android
+description: "iOS 26 Liquid Glass for React Native on Android."
+template: splash
+hero:
+  tagline: iOS 26 Liquid Glass for React Native on Android. Glass views, glass that melts and morphs, a tab bar, a segmented control, a toggle, a slider and alerts, tuned against iOS 26's own glass.
+  image:
+    html: '<video class="demo hero-demo" src="/expo-android-glass-view/media/glass.mp4" autoplay loop muted playsinline aria-label="A glass card over colour dots switching between regular, clear and prominent"></video>'
+  actions:
+    - text: Get started
+      link: /expo-android-glass-view/installation/
+      icon: right-arrow
+    - text: Try the APK
+      link: https://github.com/kagantemizkan/expo-android-glass-view/releases/latest
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Tuned against iOS 26" icon="star">
+    The glass bends what is behind it at the rim, frosts it, tints it and catches the light. Shapes,
+    blur, tint, shadows and press feel were measured against `UIGlassEffect` in light and dark.
+  </Card>
+  <Card title="Melts and morphs" icon="random">
+    Glass views in a container melt together like liquid, and with `glassEffectId` they grow out of
+    and melt into each other, like iOS's `glassEffectID`.
+  </Card>
+  <Card title="Ready components" icon="puzzle">
+    A tab bar with a droplet (and one ready for React Navigation and expo-router), a segmented
+    control, a toggle, a slider and glass alerts.
+  </Card>
+  <Card title="Shared code runs everywhere" icon="laptop">
+    On iOS and web every component is a plain view with the same props, so one codebase runs on
+    all platforms.
+  </Card>
+</CardGrid>
+
+<LinkCard title="Installation" href="/expo-android-glass-view/installation/" description="Add the package and put your first glass on screen." />
+<LinkCard title="Components" href="/expo-android-glass-view/components/glass-view/" description="Every component, with a recording from a phone." />

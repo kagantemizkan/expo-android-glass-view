@@ -1,0 +1,33 @@
+---
+title: Slider
+description: "AndroidGlassSlider, an iOS 26 slider with a glass thumb."
+---
+
+import Demo from '../../../components/Demo.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<Demo src="slider.mp4" alt="AndroidGlassSlider: the glass thumb while dragging" />
+
+```tsx
+<AndroidGlassSlider
+  backdropSource="screen"
+  value={volume}
+  onValueChange={setVolume}
+  onSlidingComplete={save}
+/>
+```
+
+| Prop                | Type                      | Default      | Description                                          |
+| ------------------- | ------------------------- | ------------ | ---------------------------------------------------- |
+| `value`             | `number`                  | `0`          | Controlled value.                                    |
+| `minimumValue`      | `number`                  | `0`          |                                                      |
+| `maximumValue`      | `number`                  | `1`          |                                                      |
+| `onValueChange`     | `(value: number) => void` | —            | Called continuously while sliding.                   |
+| `onSlidingComplete` | `(value: number) => void` | —            | Called once, when the finger lifts.                  |
+| `theme`             | `"light" \| "dark"`       | `"light"`    | Default colours.                                     |
+| `accentColor`       | `ColorValue`              | from `theme` | Filled part of the track.                            |
+| `trackColor`        | `ColorValue`              | from `theme` | Empty part of the track.                             |
+| `backdropSource`    | `string`                  | —            | What the pressed thumb's lens bends, below SDK 37.2. |
+
+The slider ignores values the app echoes back after the finger lifts, so a controlled slider
+does not jump back to an older value.

@@ -1,0 +1,98 @@
+---
+title: Tab bar
+description: "AndroidGlassTabs, a glass tab bar with a droplet, badges and minimizing on scroll."
+---
+
+import Demo from '../../../components/Demo.astro';
+import { Aside } from '@astrojs/starlight/components';
+
+<Demo src="tabbar.mp4" alt="AndroidGlassTabs: tapping the tabs, the droplet moving between them" />
+
+A glass tab bar. A droplet marks the selected tab: tap a tab, drag the droplet, or scrub across
+the bar. Each child is one tab, and the tabs share the width equally.
+
+```tsx
+const [tab, setTab] = useState(0);
+
+<AndroidGlassTabs
+  backdropSource="screen"
+  selectedIndex={tab}
+  onTabSelected={setTab}
+  style={{ position: 'absolute', left: 16, right: 16, bottom: 24 }}>
+  {tabs.map((t) => (
+    <View key={t.label} style={{ alignItems: 'center' }}>
+      <Ionicons name={t.icon} size={24} />
+      <Text>{t.label}</Text>
+    </View>
+  ))}
+</AndroidGlassTabs>;
+```
+
+Takes the glass props of `AndroidGlassView`, except `interactive` and `onPress`, plus:
+
+| Prop            | Type                      | Default      | Description                                                    |
+| --------------- | ------------------------- | ------------ | -------------------------------------------------------------- |
+| `selectedIndex` | `number`                  | —            | The selected tab. Without it, the bar keeps its own selection. |
+| `onTabSelected` | `(index: number) => void` | —            | Fired when the user taps a tab or drops the droplet on one.    |
+| `accentColor`   | `ColorValue`              | from `theme` | Colour of the selected tab's content under the droplet.        |
+
+The bar is a 64dp capsule with a 4dp inset by default. The pressed droplet swells past the bar,
+so leave a little room around it.
+
+| Prop                          | Type                           | Default | Description                                                                                                                                                                   |
+| ----------------------------- | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimized`                   | `boolean`                      | `false` | iOS 26's minimized bar (see below).                                                                                                                                           |
+| `badges`                      | `(string \| number \| null)[]` | —       | A red badge per tab at the top right of its content, never tinted by the selection, like iOS's `badgeValue`. `null` or `''`: none. `GlassTabBar` fills it from `tabBarBadge`. |
+| `onMinimizedPress`            | `() => void`                   | —       | Fired when the minimized circle is tapped: expand the bar here.                                                                                                               |
+| `accessory`                   | `ReactNode`                    | —       | A separate glass circle at the trailing end, like iOS's search tab.                                                                                                           |
+| `onAccessoryPress`            | `() => void`                   | —       | Fired when the accessory is tapped.                                                                                                                                           |
+| `accessoryAccessibilityLabel` | `string`                       | —       | The accessory's label for screen readers.                                                                                                                                     |
+
+## Minimizing on scroll
+
+<Demo src="tabbar-minimize.mp4" alt="The tab bar shrinks to a circle while a list scrolls down and comes back" />
+
+Like iOS's `tabBarMinimizeBehavior(.onScrollDown)`: scrolling a list down shrinks the glass to a
+circle at the leading edge holding the selected tab, and the other tabs fade out; scrolling up,
+reaching the top or tapping the circle brings the bar back. Only the glass and the tabs move, the
+bar does not lay out again. Tabs hide their labels while minimized with `useGlassTabState()`.
+
+```tsx
+import {
+  AndroidGlassTabs,
+  setGlassTabBarMinimized,
+  useGlassTabBarMinimized,
+  useGlassTabBarScrollHandler,
+  useGlassTabState,
+} from 'expo-android-glass-view';
+
+function Screen() {
+  const onScroll = useGlassTabBarScrollHandler();
+  return <FlatList onScroll={onScroll} scrollEventThrottle={16} /* … */ />;
+}
+
+function Tab({ icon, label }: { icon: string; label: string }) {
+  const state = useGlassTabState();
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <Ionicons name={icon} size={24} />
+      {state?.minimized ? null : <Text>{label}</Text>}
+    </View>
+  );
+}
+
+const minimized = useGlassTabBarMinimized();
+<AndroidGlassTabs
+  backdropSource="screen"
+  minimized={minimized}
+  onMinimizedPress={() => setGlassTabBarMinimized(false)}
+  accessory={<Ionicons name="search" size={24} />}
+  onAccessoryPress={openSearch}
+  /* … */
+/>;
+```
+
+With an `accessory`, `style` places the row of the bar and the circle; the minimized circle stays
+at the leading edge and the accessory at the trailing one.
+
+For React Navigation and expo-router, use the ready [GlassTabBar](/expo-android-glass-view/components/glass-tab-bar/).

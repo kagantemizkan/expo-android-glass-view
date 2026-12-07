@@ -1,0 +1,18 @@
+---
+/** A recording of the component on a phone: a video (mp4) or a GIF from public/media. */
+interface Props {
+  src: string;
+  alt: string;
+}
+const { src, alt } = Astro.props;
+const url = `${import.meta.env.BASE_URL}/media/${src}`.replace(/\/+/g, '/');
+const isVideo = src.endsWith('.mp4');
+---
+
+{
+  isVideo ? (
+    <video class="demo" src={url} autoplay loop muted playsinline aria-label={alt} />
+  ) : (
+    <img class="demo" src={url} alt={alt} loading="lazy" />
+  )
+}

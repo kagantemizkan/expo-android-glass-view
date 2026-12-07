@@ -1,0 +1,56 @@
+---
+title: Introduction
+description: "What expo-android-glass-view is and what it needs."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`expo-android-glass-view` brings iOS 26 Liquid Glass to React Native on **Android**: a glass
+view, glass that melts together and morphs, a tab bar with a droplet (and a ready one for React
+Navigation and expo-router), a segmented control, a toggle, a slider and alerts. The glass bends
+what is behind it at the rim, frosts it, tints it and catches the light. It is tuned against iOS
+26's own glass (`UIGlassEffect`) in light and dark.
+
+```tsx
+import {
+  AndroidGlassView,
+  AndroidGlassContainer,
+  AndroidGlassTabs,
+  AndroidGlassSegmentedControl,
+  AndroidGlassToggle,
+  AndroidGlassSlider,
+  GlassBackdropSource,
+  GlassTabBar,
+  GlassAlertHost,
+  showGlassAlert,
+  getBackdropInfo,
+} from 'expo-android-glass-view';
+```
+
+**Try it:** the [latest release](https://github.com/kagantemizkan/expo-android-glass-view/releases/latest)
+has an APK of the example app with every component. Open the link on an Android phone and
+install it.
+
+## Platforms
+
+On Android 17 QPR (SDK 37.2) and newer, the platform hands every view the pixels behind it. On
+older devices, the glass draws the content you mark with a [backdrop source](/expo-android-glass-view/backdrop-source/) instead.
+
+| Device                                | What you get                                           |
+| ------------------------------------- | ------------------------------------------------------ |
+| Android 17 QPR (SDK 37.2) and newer   | Full glass over anything behind it, no setup           |
+| Android 13 and newer, below 37.2      | Full glass over the content of a `GlassBackdropSource` |
+| Android 12 and older                  | A flat surface in `fallbackColor`                      |
+| Below 37.2 without a `backdropSource` | A flat surface in `fallbackColor`                      |
+| iOS, web                              | Plain views with the same props, so shared code runs   |
+
+<Aside>
+  It is a native module: it needs a development build (it does not run in Expo Go) and the React
+  Native New Architecture. Built against Expo SDK 57 / React Native 0.86.
+</Aside>
+
+<Aside type="caution" title="2.0 is a rewrite">
+  The Jetpack Compose glass from 1.x is gone, and so are `AndroidGlassButton`,
+  `AndroidGlassBottomTabs` / `AndroidGlassTab`, `AndroidGlassMenu` and the 1.x minimize-on-scroll
+  helpers. See [Migrating from 1.x](/expo-android-glass-view/guides/migrating/).
+</Aside>

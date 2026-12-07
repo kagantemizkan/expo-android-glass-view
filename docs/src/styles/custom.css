@@ -1,0 +1,26 @@
+/* Videos and GIFs of the glass on a phone: phone-sized, centred, rounded. */
+.demo {
+  display: block;
+  margin: 1.5rem auto;
+  max-width: 360px;
+  width: 100%;
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.18);
+}
+
+.hero-demo {
+  margin: 0 auto;
+  max-width: 320px;
+}
+
+/* Accent: the logo's Android green. */
+:root {
+  --sl-color-accent-low: #0c2e1d;
+  --sl-color-accent: #22a865;
+  --sl-color-accent-high: #b6f2d0;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d3f5e2;
+  --sl-color-accent: #14864d;
+  --sl-color-accent-high: #0b3d24;
+}

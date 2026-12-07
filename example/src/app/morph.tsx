@@ -15,11 +15,11 @@ export default function Morph() {
       <AndroidGlassContainer backdropSource={PAGE_SOURCE} spacing={40} style={styles.area}>
         <View style={styles.row}>
           <AndroidGlassView glassEffectId="pencil" cornerRadius={SIZE / 2} style={styles.circle}>
-            <Ionicons name="pencil" size={28} color="#fff" />
+            <Ionicons name="pencil" size={28} color="#111" />
           </AndroidGlassView>
           {shown ? (
             <AndroidGlassView glassEffectId="eraser" cornerRadius={SIZE / 2} style={styles.circle}>
-              <Ionicons name="bandage" size={28} color="#fff" />
+              <Ionicons name="bandage" size={28} color="#111" />
             </AndroidGlassView>
           ) : null}
         </View>
