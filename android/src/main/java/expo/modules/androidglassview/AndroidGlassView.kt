@@ -869,6 +869,15 @@ open class AndroidGlassView(context: Context, appContext: AppContext) : ExpoView
   // and undo the positions React Native gave them. React Native lays them out; do nothing here.
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = Unit
 
+  // Its onMeasure would measure them too, in a horizontal row, each with only the width the ones
+  // before it left: a Text re-lays out its lines for that width inside the frame Yoga gave it, and
+  // the later Texts lose their last words (#9). React Native measures them; take the size given.
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+    setMeasuredDimension(
+      MeasureSpec.getSize(widthMeasureSpec),
+      MeasureSpec.getSize(heightMeasureSpec),
+    )
+
   private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
   // ExpoView ignores the border styles, so the outline of the glass is drawn here, over the

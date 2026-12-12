@@ -46,8 +46,15 @@ class GlassBackdropSource(context: Context, appContext: AppContext) : ExpoView(c
     super.onDetachedFromWindow()
   }
 
-  // React Native lays the children out (ExpoView is a LinearLayout, see AndroidGlassView).
+  // React Native measures and lays the children out (ExpoView is a LinearLayout, see
+  // AndroidGlassView's onLayout and onMeasure).
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = Unit
+
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+    setMeasuredDimension(
+      MeasureSpec.getSize(widthMeasureSpec),
+      MeasureSpec.getSize(heightMeasureSpec),
+    )
 
   override fun dispatchDraw(canvas: Canvas) {
     super.dispatchDraw(canvas)

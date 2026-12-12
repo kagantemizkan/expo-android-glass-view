@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Text inside a glass view no longer loses its last words. `AndroidGlassView` (and so
+  `AndroidGlassContainer`, `AndroidGlassTabs`, `AndroidGlassSegmentedControl`) and
+  `GlassBackdropSource` let `LinearLayout.onMeasure` measure their React children in a row, each
+  with only the width the ones before it left; a `Text` re-laid out its lines for that width and
+  the rest was clipped. They now take the size React Native gives them and leave the children to
+  it, as React Native's own views do (#9).
+
 ## 2.2.0 — 2026-12-06
 
 ### Added
